@@ -85,5 +85,15 @@ void main() {
       await repo.logout();
       expect(repo.isAuthenticated, isFalse);
     });
+
+    test('saveToken throws StateError when NanoStorage is missing', () async {
+      await GetIt.I.reset();
+      final unconfiguredRepo = TestAuthRepository();
+
+      expect(
+        () => unconfiguredRepo.saveToken('orphan_jwt'),
+        throwsA(isA<StateError>()),
+      );
+    });
   });
 }

@@ -52,10 +52,20 @@ abstract class NanoAuthRepository<Session extends NanoEntity<dynamic>> {
   bool get isAuthenticated => token != null && token!.isNotEmpty;
 
   /// Saves the access token (and optionally [refreshToken]) to [storage].
+  ///
+  /// Throws a [StateError] if [storage] was neither injected via constructor
+  /// nor registered in [GetIt].
   void saveToken(String token, {String? refreshToken}) {
-    storage?.set(tokenStorageKey, token);
+    final activeStorage = storage;
+    if (activeStorage == null) {
+      throw StateError(
+        'Cannot save auth token in $runtimeType: NanoStorage was neither '
+        'injected via constructor nor registered in GetIt.',
+      );
+    }
+    activeStorage.set(tokenStorageKey, token);
     if (refreshToken != null && refreshToken.isNotEmpty) {
-      storage?.set(refreshTokenStorageKey, refreshToken);
+      activeStorage.set(refreshTokenStorageKey, refreshToken);
     }
   }
 
