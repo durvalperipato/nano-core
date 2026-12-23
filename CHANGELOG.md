@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## 1.3.0 [Unreleased]
 
+### Added
+- **`NanoAuthInterceptor.authRepositoryProvider`**: Lazy resolver for the active `NanoAuthRepository`, so concrete repository subtypes can be wired without circular construction dependencies or generic `GetIt` type misses.
+
+### Changed
+- **`NanoAuthRepository.saveToken`**: Fails fast with a `StateError` when no `NanoStorage` was injected or registered in `GetIt`, instead of silently dropping the token.
+
+### Fixed
+- **`NanoCommand`**: Always transitions to the error state before invoking `onError`; previously, providing `onError` kept the command out of the error state.
+
 ## 1.2.0 (2026-11-18)
 
 ### Added
