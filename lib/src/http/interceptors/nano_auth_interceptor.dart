@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'package:get_it/get_it.dart';
 import '../../repository/nano_auth_repository.dart';
+import '../nano_http_code.dart';
 import '../nano_http_error.dart';
 import '../nano_http_request.dart';
 import '../nano_http_response.dart';
@@ -14,7 +15,11 @@ import 'nano_http_interceptor.dart';
 class NanoAuthInterceptor implements NanoHttpInterceptor {
   /// Creates a [NanoAuthInterceptor] instance.
   ///
-  /// If [authRepository] is omitted, it automatically resolves from [GetIt].
+  /// Prefer injecting [authRepository] directly or passing
+  /// [authRepositoryProvider] when breaking a circular construction dependency
+  /// between `NanoHttpClient` and `NanoAuthRepository` in DI modules.
+  /// If omitted, falls back to [GetIt] when registered under
+  /// `NanoAuthRepository<dynamic>`.
   const NanoAuthInterceptor({
     this.headerPrefix = 'Bearer',
     this.headerName = 'Authorization',
@@ -22,6 +27,7 @@ class NanoAuthInterceptor implements NanoHttpInterceptor {
     this.onUnauthorized,
     this.excludePaths = const [],
     NanoAuthRepository<dynamic>? authRepository,
+    this.authRepositoryProvider,
   }) : _authRepository = authRepository;
 
   /// Prefix prepended to the token in the header (defaults to 'Bearer').
@@ -40,10 +46,16 @@ class NanoAuthInterceptor implements NanoHttpInterceptor {
   /// URL path substrings to exclude from token injection.
   final List<String> excludePaths;
 
+  /// Lazy resolver for the active [NanoAuthRepository], allowing concrete
+  /// repository subtypes (e.g. `() => i<AuthRepository>()`) to be wired
+  /// without circular constructor dependencies or generic `GetIt` type misses.
+  final NanoAuthRepository<dynamic>? Function()? authRepositoryProvider;
+
   final NanoAuthRepository<dynamic>? _authRepository;
 
   NanoAuthRepository<dynamic>? get _activeAuthRepository =>
       _authRepository ??
+      authRepositoryProvider?.call() ??
       (GetIt.I.isRegistered<NanoAuthRepository<dynamic>>()
           ? GetIt.I<NanoAuthRepository<dynamic>>()
           : null);
@@ -75,7 +87,7 @@ class NanoAuthInterceptor implements NanoHttpInterceptor {
 
   @override
   FutureOr<NanoHttpResponse<dynamic>?> onError(NanoHttpError error) {
-    if (error.statusCode == 401) {
+    if (error.statusCode == NanoHttpCode.unauthorized) {
       _activeAuthRepository?.clearSession();
       onUnauthorized?.call();
     }

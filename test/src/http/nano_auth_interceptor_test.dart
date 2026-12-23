@@ -104,5 +104,38 @@ void main() {
       expect(authRepo.sessionCleared, isTrue);
       expect(unauthorizedCalled, isTrue);
     });
+
+    test(
+      'resolves concrete repository subtype lazily via authRepositoryProvider '
+      'for both token injection and 401 session cleanup without GetIt',
+      () async {
+        late FakeAuthRepository lateWiredRepo;
+        var unauthorizedCalled = false;
+
+        final interceptor = NanoAuthInterceptor(
+          authRepositoryProvider: () => lateWiredRepo,
+          onUnauthorized: () => unauthorizedCalled = true,
+        );
+
+        lateWiredRepo = FakeAuthRepository(storage: storage)
+          ..saveToken('lazy-jwt-999');
+
+        const request = NanoHttpRequest(
+          url: 'https://api.com/orders',
+          method: 'GET',
+        );
+        final modified = await interceptor.onRequest(request);
+        expect(modified.headers['Authorization'], 'Bearer lazy-jwt-999');
+
+        const error = NanoHttpError(
+          message: 'Unauthorized',
+          statusCode: NanoHttpCode.unauthorized,
+        );
+        await interceptor.onError(error);
+        expect(lateWiredRepo.sessionCleared, isTrue);
+        expect(lateWiredRepo.isAuthenticated, isFalse);
+        expect(unauthorizedCalled, isTrue);
+      },
+    );
   });
 }

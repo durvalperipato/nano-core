@@ -24,11 +24,8 @@ abstract class NanoCommand<Output> extends ValueNotifier<NanoState<Output>> {
       value = value.toLoaded(result);
       onSuccess?.call(result);
     } catch (e) {
-      if (onError != null) {
-        onError!(e);
-      } else {
-        value = value.toError();
-      }
+      value = value.toError();
+      onError?.call(e);
     }
   }
 }
