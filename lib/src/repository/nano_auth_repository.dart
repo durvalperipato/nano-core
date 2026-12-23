@@ -96,9 +96,12 @@ abstract class NanoAuthRepository<Session extends NanoEntity<dynamic>> {
 
   /// Refreshes the active session using the stored [refreshToken].
   ///
-  /// Subclasses should override this method to perform token renewal
-  /// against their backend OAuth/JWT refresh endpoint. Defaults to returning
-  /// `false`.
+  /// Override it to call your backend's refresh endpoint and save the new
+  /// tokens with [saveToken]; return `true` on success. This method defines
+  /// HOW to renew and never runs on its own: call it yourself, or enable
+  /// `NanoAuthInterceptor(refreshOnUnauthorized: true)` so a 401 triggers one
+  /// renewal and retries the failed request.
+  /// Defaults to returning `false` (no renewal).
   Future<bool> refreshSession() async => false;
 
   /// Restores and validates the current active user session.

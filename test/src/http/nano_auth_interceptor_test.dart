@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nano_core/nano_core.dart';
 
@@ -37,6 +39,145 @@ class FakeStorage extends NanoStorage {
 
   @override
   bool has(String key) => _map.containsKey(key);
+}
+
+/// Repository whose renewal result, failure and timing are controlled by tests.
+class RenewingAuthRepository extends NanoAuthRepository<MockUserSession> {
+  RenewingAuthRepository({
+    required super.client,
+    required super.storage,
+    this.renewResult = true,
+    this.renewError,
+  });
+
+  final bool renewResult;
+  final Object? renewError;
+  Completer<void>? gate;
+  int refreshCalls = 0;
+  int clearCalls = 0;
+
+  @override
+  Future<bool> refreshSession() async {
+    refreshCalls++;
+    await gate?.future;
+    if (renewError != null) throw renewError!;
+    if (renewResult) saveToken('new-jwt');
+    return renewResult;
+  }
+
+  @override
+  void clearSession() {
+    super.clearSession();
+    clearCalls++;
+  }
+}
+
+/// Client that runs the interceptor like a real driver and answers 401 to the
+/// first [unauthorizedResponses] requests.
+class FakeHttpClient extends NanoHttpClient {
+  FakeHttpClient();
+
+  late NanoAuthInterceptor interceptor;
+  final List<NanoHttpRequest> sent = [];
+  int unauthorizedResponses = 0;
+
+  Future<NanoHttpResponse<T>> _send<T>(
+    String method,
+    String path, {
+    Object? data,
+    Map<String, dynamic>? queryParameters,
+    Map<String, String>? headers,
+  }) async {
+    final request = await interceptor.onRequest(
+      NanoHttpRequest(
+        method: method,
+        url: path,
+        headers: {...?headers},
+        queryParameters: {...?queryParameters},
+        body: data,
+      ),
+    );
+    sent.add(request);
+    if (unauthorizedResponses > 0) {
+      unauthorizedResponses--;
+      final error = NanoHttpError(
+        message: 'Unauthorized',
+        statusCode: NanoHttpCode.unauthorized,
+        request: request,
+      );
+      final recovery = await interceptor.onError(error);
+      if (recovery == null) throw error;
+      return NanoHttpResponse<T>(
+        data: recovery.data as T?,
+        statusCode: recovery.statusCode,
+        request: request,
+      );
+    }
+    return NanoHttpResponse<T>(statusCode: 200, request: request);
+  }
+
+  @override
+  Future<NanoHttpResponse<T>> get<T>(
+    String path, {
+    Map<String, dynamic>? queryParameters,
+    Map<String, String>? headers,
+  }) => _send('GET', path, queryParameters: queryParameters, headers: headers);
+
+  @override
+  Future<NanoHttpResponse<T>> post<T>(
+    String path, {
+    Object? data,
+    Map<String, dynamic>? queryParameters,
+    Map<String, String>? headers,
+  }) => _send(
+    'POST',
+    path,
+    data: data,
+    queryParameters: queryParameters,
+    headers: headers,
+  );
+
+  @override
+  Future<NanoHttpResponse<T>> put<T>(
+    String path, {
+    Object? data,
+    Map<String, dynamic>? queryParameters,
+    Map<String, String>? headers,
+  }) => _send(
+    'PUT',
+    path,
+    data: data,
+    queryParameters: queryParameters,
+    headers: headers,
+  );
+
+  @override
+  Future<NanoHttpResponse<T>> delete<T>(
+    String path, {
+    Object? data,
+    Map<String, dynamic>? queryParameters,
+    Map<String, String>? headers,
+  }) => _send(
+    'DELETE',
+    path,
+    data: data,
+    queryParameters: queryParameters,
+    headers: headers,
+  );
+
+  @override
+  Future<NanoHttpResponse<T>> patch<T>(
+    String path, {
+    Object? data,
+    Map<String, dynamic>? queryParameters,
+    Map<String, String>? headers,
+  }) => _send(
+    'PATCH',
+    path,
+    data: data,
+    queryParameters: queryParameters,
+    headers: headers,
+  );
 }
 
 void main() {
@@ -84,26 +225,25 @@ void main() {
       expect(modified.headers.containsKey('Authorization'), isFalse);
     });
 
-    test('clears session and triggers onUnauthorized callback on 401 error',
-        () async {
-      authRepo.saveToken('jwt-12345');
-      var unauthorizedCalled = false;
+    test(
+      'clears session and triggers onUnauthorized callback on 401 error',
+      () async {
+        authRepo.saveToken('jwt-12345');
+        var unauthorizedCalled = false;
 
-      final interceptor = NanoAuthInterceptor(
-        authRepository: authRepo,
-        onUnauthorized: () => unauthorizedCalled = true,
-      );
+        final interceptor = NanoAuthInterceptor(
+          authRepository: authRepo,
+          onUnauthorized: () => unauthorizedCalled = true,
+        );
 
-      const error = NanoHttpError(
-        message: 'Unauthorized',
-        statusCode: 401,
-      );
+        const error = NanoHttpError(message: 'Unauthorized', statusCode: 401);
 
-      final recovery = interceptor.onError(error);
-      expect(recovery, isNull);
-      expect(authRepo.sessionCleared, isTrue);
-      expect(unauthorizedCalled, isTrue);
-    });
+        final recovery = interceptor.onError(error);
+        expect(recovery, isNull);
+        expect(authRepo.sessionCleared, isTrue);
+        expect(unauthorizedCalled, isTrue);
+      },
+    );
 
     test(
       'resolves concrete repository subtype lazily via authRepositoryProvider '
@@ -137,5 +277,148 @@ void main() {
         expect(unauthorizedCalled, isTrue);
       },
     );
+  });
+
+  group('NanoAuthInterceptor refreshOnUnauthorized', () {
+    late FakeHttpClient client;
+    late int unauthorizedCount;
+
+    setUp(() {
+      client = FakeHttpClient();
+      unauthorizedCount = 0;
+    });
+
+    RenewingAuthRepository wire({
+      bool refreshOnUnauthorized = true,
+      bool renewResult = true,
+      Object? renewError,
+      List<String> excludePaths = const [],
+    }) {
+      final repository = RenewingAuthRepository(
+        client: client,
+        storage: FakeStorage(),
+        renewResult: renewResult,
+        renewError: renewError,
+      )..saveToken('old-jwt');
+      client.interceptor = NanoAuthInterceptor(
+        authRepository: repository,
+        refreshOnUnauthorized: refreshOnUnauthorized,
+        excludePaths: excludePaths,
+        onUnauthorized: () => unauthorizedCount++,
+      );
+      return repository;
+    }
+
+    test('disabled: a 401 clears the session without renewing', () async {
+      final repository = wire(refreshOnUnauthorized: false);
+      client.unauthorizedResponses = 1;
+
+      await expectLater(
+        client.get<void>('/subscriptions'),
+        throwsA(isA<NanoHttpError>()),
+      );
+      expect(repository.refreshCalls, 0);
+      expect(repository.clearCalls, 1);
+      expect(unauthorizedCount, 1);
+      expect(client.sent, hasLength(1));
+    });
+
+    test(
+      'renewal succeeds: resends the same request with the new token',
+      () async {
+        final repository = wire();
+        client.unauthorizedResponses = 1;
+
+        final response = await client.post<void>(
+          '/subscriptions',
+          data: {'plan': 'annual'},
+          queryParameters: {'coupon': 'WELCOME'},
+        );
+
+        expect(response.statusCode, 200);
+        expect(repository.refreshCalls, 1);
+        expect(repository.clearCalls, 0);
+        expect(unauthorizedCount, 0);
+        expect(client.sent, hasLength(2));
+        final first = client.sent.first;
+        final retried = client.sent.last;
+        expect(first.headers['Authorization'], 'Bearer old-jwt');
+        expect(retried.headers['Authorization'], 'Bearer new-jwt');
+        expect(retried.method, 'POST');
+        expect(retried.url, first.url);
+        expect(retried.body, first.body);
+        expect(retried.queryParameters, first.queryParameters);
+      },
+    );
+
+    test('renewal fails or throws: clears the session', () async {
+      for (final failing in [
+        () => wire(renewResult: false),
+        () => wire(renewError: StateError('refresh endpoint down')),
+      ]) {
+        unauthorizedCount = 0;
+        final repository = failing();
+        client
+          ..sent.clear()
+          ..unauthorizedResponses = 1;
+
+        await expectLater(
+          client.get<void>('/subscriptions'),
+          throwsA(isA<NanoHttpError>()),
+        );
+        expect(repository.refreshCalls, 1);
+        expect(repository.clearCalls, 1);
+        expect(unauthorizedCount, 1);
+        expect(client.sent, hasLength(1));
+      }
+    });
+
+    test('concurrent 401s share a single renewal', () async {
+      final repository = wire()..gate = Completer<void>();
+      client.unauthorizedResponses = 3;
+
+      final calls = [
+        client.get<void>('/subscriptions'),
+        client.get<void>('/plans'),
+        client.get<void>('/benefits'),
+      ];
+      await pumpEventQueue();
+      repository.gate!.complete();
+      final responses = await Future.wait(calls);
+
+      expect(repository.refreshCalls, 1);
+      expect(responses.map((r) => r.statusCode), everyElement(200));
+      expect(client.sent, hasLength(6));
+    });
+
+    test(
+      'a retried request that gets 401 again is not renewed twice',
+      () async {
+        final repository = wire();
+        client.unauthorizedResponses = 2;
+
+        await expectLater(
+          client.get<void>('/subscriptions'),
+          throwsA(isA<NanoHttpError>()),
+        );
+        expect(repository.refreshCalls, 1);
+        expect(repository.clearCalls, 1);
+        expect(unauthorizedCount, 1);
+        expect(client.sent, hasLength(2));
+      },
+    );
+
+    test('a 401 on an excluded path never triggers a renewal', () async {
+      final repository = wire(excludePaths: ['/auth/refresh']);
+      client.unauthorizedResponses = 1;
+
+      await expectLater(
+        client.post<void>('/auth/refresh'),
+        throwsA(isA<NanoHttpError>()),
+      );
+      expect(repository.refreshCalls, 0);
+      expect(repository.clearCalls, 1);
+      expect(unauthorizedCount, 1);
+    });
   });
 }

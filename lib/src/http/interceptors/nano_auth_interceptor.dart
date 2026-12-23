@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'package:get_it/get_it.dart';
 import '../../repository/nano_auth_repository.dart';
+import '../nano_http_client.dart';
 import '../nano_http_code.dart';
 import '../nano_http_error.dart';
 import '../nano_http_request.dart';
@@ -28,6 +29,7 @@ class NanoAuthInterceptor implements NanoHttpInterceptor {
     this.excludePaths = const [],
     NanoAuthRepository<dynamic>? authRepository,
     this.authRepositoryProvider,
+    this.refreshOnUnauthorized = false,
   }) : _authRepository = authRepository;
 
   /// Prefix prepended to the token in the header (defaults to 'Bearer').
@@ -43,8 +45,16 @@ class NanoAuthInterceptor implements NanoHttpInterceptor {
   /// Callback executed when an HTTP 401 Unauthorized status is received.
   final void Function()? onUnauthorized;
 
-  /// URL path substrings to exclude from token injection.
+  /// URL path substrings to exclude from token injection and from
+  /// [refreshOnUnauthorized] (e.g. login and the token refresh endpoint).
   final List<String> excludePaths;
+
+  /// When `true`, a 401 calls [NanoAuthRepository.refreshSession] once and,
+  /// if it returns `true`, sends the failed request again with the new token.
+  /// Requests matching [excludePaths] never trigger a renewal. If the renewal
+  /// fails, or the retried request gets another 401, the session is cleared
+  /// and [onUnauthorized] runs, exactly as when this is `false` (default).
+  final bool refreshOnUnauthorized;
 
   /// Lazy resolver for the active [NanoAuthRepository], allowing concrete
   /// repository subtypes (e.g. `() => i<AuthRepository>()`) to be wired
@@ -87,10 +97,90 @@ class NanoAuthInterceptor implements NanoHttpInterceptor {
 
   @override
   FutureOr<NanoHttpResponse<dynamic>?> onError(NanoHttpError error) {
-    if (error.statusCode == NanoHttpCode.unauthorized) {
-      _activeAuthRepository?.clearSession();
-      onUnauthorized?.call();
-    }
+    if (error.statusCode != NanoHttpCode.unauthorized) return null;
+    final repository = _activeAuthRepository;
+    final request = error.request;
+    final canRenew =
+        refreshOnUnauthorized &&
+        repository != null &&
+        request != null &&
+        _resendable.contains(request.method.toUpperCase()) &&
+        Zone.current[_retryZoneKey] != true &&
+        !excludePaths.any(request.url.contains);
+    if (canRenew) return _renewAndResend(repository, request);
+    _expireSession(repository);
     return null;
+  }
+
+  static const _resendable = {'GET', 'POST', 'PUT', 'PATCH', 'DELETE'};
+  static const Symbol _retryZoneKey = #nanoAuthRetry;
+  static final Expando<Future<bool>> _renewals = Expando('nano_auth_renewal');
+
+  void _expireSession(NanoAuthRepository<dynamic>? repository) {
+    repository?.clearSession();
+    onUnauthorized?.call();
+  }
+
+  Future<NanoHttpResponse<dynamic>?> _renewAndResend(
+    NanoAuthRepository<dynamic> repository,
+    NanoHttpRequest request,
+  ) async {
+    if (await _renewOnce(repository)) {
+      return runZoned(
+        () => _resend(repository.client, request),
+        zoneValues: {_retryZoneKey: true},
+      );
+    }
+    _expireSession(repository);
+    return null;
+  }
+
+  /// Shares one in-flight renewal among concurrent 401s.
+  Future<bool> _renewOnce(NanoAuthRepository<dynamic> repository) =>
+      _renewals[repository] ??= repository
+          .refreshSession()
+          .catchError((Object _) => false)
+          .whenComplete(() => _renewals[repository] = null);
+
+  /// Sends [request] again without the old authorization header; [onRequest]
+  /// adds the new token.
+  Future<NanoHttpResponse<dynamic>> _resend(
+    NanoHttpClient client,
+    NanoHttpRequest request,
+  ) {
+    final headers = {
+      for (final MapEntry(:key, :value) in request.headers.entries)
+        if (key != headerName) key: '$value',
+    };
+    final url = request.url;
+    final query = request.queryParameters;
+    final body = request.body;
+    return switch (request.method.toUpperCase()) {
+      'POST' => client.post(
+        url,
+        data: body,
+        queryParameters: query,
+        headers: headers,
+      ),
+      'PUT' => client.put(
+        url,
+        data: body,
+        queryParameters: query,
+        headers: headers,
+      ),
+      'PATCH' => client.patch(
+        url,
+        data: body,
+        queryParameters: query,
+        headers: headers,
+      ),
+      'DELETE' => client.delete(
+        url,
+        data: body,
+        queryParameters: query,
+        headers: headers,
+      ),
+      _ => client.get(url, queryParameters: query, headers: headers),
+    };
   }
 }

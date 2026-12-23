@@ -8,6 +8,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## 1.3.0 [Unreleased]
 
 ### Added
+- **`NanoAuthInterceptor.refreshOnUnauthorized`**: Opt-in (`false` by default) renewal on 401: calls `NanoAuthRepository.refreshSession` once for concurrent failures and retries the failed request once with the new token. Requests matching `excludePaths` never trigger a renewal; a failed renewal or a second 401 clears the session and calls `onUnauthorized`, as before.
 - **`NanoAuthInterceptor.authRepositoryProvider`**: Lazy resolver for the active `NanoAuthRepository`, so concrete repository subtypes can be wired without circular construction dependencies or generic `GetIt` type misses.
 
 ### Changed
