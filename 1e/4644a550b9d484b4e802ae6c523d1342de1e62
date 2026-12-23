@@ -1,0 +1,21 @@
+CHANGELOG.md
+  s_a3a5da7cebbcaf::t_87bac7246e4fad 8-9
+pubspec.yaml
+  s_a3a5da7cebbcaf::t_98b4566ebf4e7e 3
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "1e4644a550b9d484b4e802ae6c523d1342de1e62",
+  "prompts": {},
+  "sessions": {
+    "s_a3a5da7cebbcaf": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "2d215dcb-2761-48ea-8d39-990568ebbf8b",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "DURVAL <durvalperipatoneto@gmail.com>"
+    }
+  }
+}
