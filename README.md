@@ -894,7 +894,7 @@ class UserRepository extends NanoRepository<User, String> {
 
 #### 6. Authentication & Session Repository (NanoAuthRepository)
 
-Standardized base repository for authentication, non-volatile token persistence via `NanoStorage`, session lifecycle, and automatic `GetIt` client/storage resolution:
+Standardized base repository for authentication, token persistence via `NanoStorage`, session lifecycle, and automatic `GetIt` client resolution. Tokens are credentials: pass a storage encrypted at rest via `super.storage`. Falling back to the general `NanoStorage` in `GetIt` is deprecated and will be removed in 2.0.0:
 
 ```dart
 class AuthRepository extends NanoAuthRepository<UserSession> {

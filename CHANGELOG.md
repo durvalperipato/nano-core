@@ -13,8 +13,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 - **`NanoAuthRepository.saveToken`**: Fails fast with a `StateError` when no `NanoStorage` was injected or registered in `GetIt`, instead of silently dropping the token.
 
+### Deprecated
+- **`NanoAuthRepository` general storage fallback**: Saving tokens in the general `NanoStorage` resolved from `GetIt` now logs a warning. Inject a storage encrypted at rest via the constructor (`super.storage`) and delete the old token keys from the general storage. The fallback will be removed in 2.0.0.
+
 ### Fixed
 - **`NanoCommand`**: Always transitions to the error state before invoking `onError`; previously, providing `onError` kept the command out of the error state.
+
+### Security
+- **Auth tokens**: Access and refresh tokens are credentials and belong in a storage encrypted at rest, apart from general preferences. Tokens left in the general storage by older versions should be deleted, not migrated, so users sign in again with fresh tokens.
 
 ## 1.2.0 (2026-11-18)
 

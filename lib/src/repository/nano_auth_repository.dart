@@ -2,6 +2,7 @@ import 'package:get_it/get_it.dart';
 
 import '../entity/nano_entity.dart';
 import '../http/nano_http_client.dart';
+import '../logger/nano_logger.dart';
 import '../storage/nano_storage.dart';
 
 /// An abstract repository for handling user authentication, session
@@ -9,8 +10,9 @@ import '../storage/nano_storage.dart';
 abstract class NanoAuthRepository<Session extends NanoEntity<dynamic>> {
   /// Creates a [NanoAuthRepository] instance.
   ///
-  /// If [client] or [storage] are omitted, they automatically resolve from
-  /// [GetIt].
+  /// If [client] is omitted, it resolves from [GetIt]. Pass [storage] as a
+  /// storage encrypted at rest: tokens are credentials. Omitting it falls back
+  /// to the general [NanoStorage] in [GetIt], which is deprecated.
   const NanoAuthRepository({
     this.tokenStorageKey = defaultTokenStorageKey,
     this.refreshTokenStorageKey = defaultRefreshTokenStorageKey,
@@ -37,7 +39,12 @@ abstract class NanoAuthRepository<Session extends NanoEntity<dynamic>> {
   /// The HTTP client used to perform requests.
   NanoHttpClient get client => _client ?? GetIt.I<NanoHttpClient>();
 
-  /// The active storage store.
+  /// The active storage for the access and refresh tokens.
+  ///
+  /// Tokens are credentials: inject a storage encrypted at rest via the
+  /// constructor (`super.storage`). Falling back to the general [NanoStorage]
+  /// registered in [GetIt] is deprecated and will be removed in 2.0.0.
+  // TODO(cleanup): Remove the GetIt fallback in version 2.0.0
   NanoStorage? get storage =>
       _storage ??
       (GetIt.I.isRegistered<NanoStorage>() ? GetIt.I<NanoStorage>() : null);
@@ -54,13 +61,25 @@ abstract class NanoAuthRepository<Session extends NanoEntity<dynamic>> {
   /// Saves the access token (and optionally [refreshToken]) to [storage].
   ///
   /// Throws a [StateError] if [storage] was neither injected via constructor
-  /// nor registered in [GetIt].
+  /// nor registered in [GetIt]. Logs a warning when the tokens fall back to
+  /// the general [NanoStorage] (deprecated).
   void saveToken(String token, {String? refreshToken}) {
     final activeStorage = storage;
     if (activeStorage == null) {
       throw StateError(
         'Cannot save auth token in $runtimeType: NanoStorage was neither '
         'injected via constructor nor registered in GetIt.',
+      );
+    }
+    // TODO(cleanup): Remove in version 2.0.0 with the GetIt storage fallback
+    if (_storage == null) {
+      NanoLogger.warning(
+        'Auth tokens are being saved in the general NanoStorage. Inject a '
+        'storage encrypted at rest via the constructor (super.storage) and '
+        'delete "$tokenStorageKey" and "$refreshTokenStorageKey" from the '
+        'general storage: users sign in again and get fresh tokens. This '
+        'fallback is deprecated and will be removed in 2.0.0.',
+        tag: 'NanoAuthRepository',
       );
     }
     activeStorage.set(tokenStorageKey, token);

@@ -96,4 +96,79 @@ void main() {
       );
     });
   });
+
+  group('NanoAuthRepository token storage', () {
+    late List<NanoLogEntry> warnings;
+
+    setUp(() async {
+      await GetIt.I.reset();
+      warnings = <NanoLogEntry>[];
+      NanoLogger.init(
+        enabled: true,
+        filter: const NanoLogFilter.errorsAndWarnings(),
+        customPrinter: (_) {},
+        onError: warnings.add,
+      );
+    });
+
+    tearDown(() async {
+      NanoLogger.reset();
+      await GetIt.I.reset();
+    });
+
+    test('saveToken writes to the injected storage without a warning', () {
+      final injected = MemoryStorage();
+
+      TestAuthRepository(
+        storage: injected,
+      ).saveToken('jwt', refreshToken: 'refresh');
+
+      expect(
+        injected.get<String>(NanoAuthRepository.defaultTokenStorageKey),
+        'jwt',
+      );
+      expect(
+        injected.get<String>(NanoAuthRepository.defaultRefreshTokenStorageKey),
+        'refresh',
+      );
+      expect(warnings, isEmpty);
+    });
+
+    test('saveToken falls back to the GetIt storage and warns', () {
+      final general = MemoryStorage();
+      GetIt.I.registerSingleton<NanoStorage>(general);
+
+      TestAuthRepository().saveToken('jwt');
+
+      expect(
+        general.get<String>(NanoAuthRepository.defaultTokenStorageKey),
+        'jwt',
+      );
+      expect(warnings, hasLength(1));
+      expect(warnings.single.level, NanoLogLevel.warning);
+      expect(warnings.single.tag, 'NanoAuthRepository');
+      expect(
+        warnings.single.message,
+        allOf(
+          contains(NanoAuthRepository.defaultTokenStorageKey),
+          contains(NanoAuthRepository.defaultRefreshTokenStorageKey),
+        ),
+      );
+    });
+
+    test('injected storage wins over the GetIt storage', () {
+      final general = MemoryStorage();
+      final injected = MemoryStorage();
+      GetIt.I.registerSingleton<NanoStorage>(general);
+
+      TestAuthRepository(storage: injected).saveToken('jwt');
+
+      expect(
+        injected.get<String>(NanoAuthRepository.defaultTokenStorageKey),
+        'jwt',
+      );
+      expect(general.has(NanoAuthRepository.defaultTokenStorageKey), isFalse);
+      expect(warnings, isEmpty);
+    });
+  });
 }
