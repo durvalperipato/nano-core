@@ -1,0 +1,14 @@
+lib/src/biometrics/nano_biometrics.dart
+  h_ecdb7b36de9103 7-10
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "2ab0419c779dd4a04531071989646b7307391d0b",
+  "prompts": {},
+  "humans": {
+    "h_ecdb7b36de9103": {
+      "author": "DURVAL <durvalperipatoneto@gmail.com>"
+    }
+  }
+}
