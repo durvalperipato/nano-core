@@ -101,6 +101,8 @@ abstract class NanoAuthRepository<Session extends NanoEntity<dynamic>> {
   /// HOW to renew and never runs on its own: call it yourself, or enable
   /// `NanoAuthInterceptor(refreshOnUnauthorized: true)` so a 401 triggers one
   /// renewal and retries the failed request.
+  /// Pick one: with the interceptor enabled, never call it yourself, because
+  /// only the interceptor joins concurrent renewals into a single call.
   /// Defaults to returning `false` (no renewal).
   Future<bool> refreshSession() async => false;
 
