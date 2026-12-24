@@ -35,6 +35,9 @@ final class NanoOAuthCallback {
   final String? error;
 
   /// Optional human-readable description of the authorization error.
+  ///
+  /// Comes from the callback URI, which any app can open: trust it only
+  /// after [isValidState] passes.
   final String? errorDescription;
 
   /// The complete raw map of query parameters parsed from the callback URI.
