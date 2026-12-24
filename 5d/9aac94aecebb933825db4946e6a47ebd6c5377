@@ -1,0 +1,19 @@
+lib/src/repository/nano_auth_repository.dart
+  s_4569093d78216a::t_d08f44b4b7028b 104-105
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "5d9aac94aecebb933825db4946e6a47ebd6c5377",
+  "prompts": {},
+  "sessions": {
+    "s_4569093d78216a": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "bc6737d2-66f7-4dad-b210-9b648e2843ce",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "DURVAL <durvalperipatoneto@gmail.com>"
+    }
+  }
+}
