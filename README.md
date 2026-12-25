@@ -1002,7 +1002,7 @@ final sameFlag = NanoEnv.getBool('FEATURE_ANALYTICS');
 
 #### 8. Durable Storage vs Expiring Cache (NanoStorage & NanoCache)
 
-- **`NanoStorage`**: Ideal for permanent key-value persistence without TTL (e.g. auth tokens, user flags via `SharedPreferences` or `FlutterSecureStorage`).
+- **`NanoStorage`**: Ideal for permanent key-value persistence without TTL (e.g. preferences and user flags via `SharedPreferences`). Auth tokens are credentials: keep them in a separate `NanoStorage` encrypted at rest, never in `SharedPreferences`.
 - **`NanoCache`**: Ideal for volatile HTTP response caching with TTL expiration policies (e.g. `Hive` or `NanoMemoryCache`).
 
 <details>
@@ -1837,6 +1837,9 @@ class AppInjections extends NanoInjections {
     final config = AppEnvironments.current;
     i.registerSingleton<AppConfig>(config);
 
+    // Tokens are credentials: your own NanoStorage encrypted at rest.
+    i.registerSingleton<AuthTokenStorage>(await AuthTokenStorage.open());
+
     final client = AppDioHttpClient(
       baseUrl: config.apiBaseUrl,
       interceptors: [
@@ -1869,7 +1872,9 @@ class LoginInjections extends NanoInjections {
   @override
   void binds(GetIt i) {
     i
-      ..registerLazySingleton<AuthRepository>(() => AuthRepository())
+      ..registerLazySingleton<AuthRepository>(
+        () => AuthRepository(storage: i<AuthTokenStorage>()),
+      )
       ..registerFactory<LoginController>(
         () => LoginController(i<AuthRepository>()),
       );

@@ -23,6 +23,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Security
 - **Auth tokens**: Access and refresh tokens are credentials and belong in a storage encrypted at rest, apart from general preferences. Tokens left in the general storage by older versions should be deleted, not migrated, so users sign in again with fresh tokens.
 - **`NanoAuthRepository.clearSession`**: Also empties the `NanoCache` registered in `GetIt` (on logout and when a 401 clears the session), so responses cached for one user never reach the next. A cache passed straight to a repository must be cleared by the app.
+- **README**: The storage and dependency injection examples no longer keep auth tokens in `SharedPreferences`; they pass a storage encrypted at rest to `AuthRepository`.
 
 ## 1.2.0 (2026-11-18)
 
