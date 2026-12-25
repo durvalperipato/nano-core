@@ -52,6 +52,11 @@ class NanoRouteArgs {
 
   /// Extracts a strongly typed value by key if [data] is a [Map], falling
   /// back to [pathParameters] or [queryParameters] if present.
+  ///
+  /// Path and query values come from the URL, which any app or website can
+  /// open: treat them as untrusted input. For a value that must come only from
+  /// inside the app (e.g. the amount and payee of a transfer), read [data]
+  /// with [as], which never looks at the URL.
   T? get<T>(String key) {
     final raw = data;
     if (raw is Map && raw.containsKey(key)) {
@@ -83,7 +88,8 @@ class NanoRouteArgs {
   }
 
   /// Checks if [data] is a [Map] containing the given [key], or if it exists
-  /// in [pathParameters] or [queryParameters].
+  /// in [pathParameters] or [queryParameters], which come from the URL (see
+  /// [get]).
   bool has(String key) {
     final raw = data;
     if (raw is Map && raw.containsKey(key)) {
