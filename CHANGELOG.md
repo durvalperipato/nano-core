@@ -30,6 +30,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **`NanoPkce.generate`**: Throws a `RangeError` for a verifier outside 32 to 96 bytes (RFC 7636) or a state or nonce below 16 bytes, instead of generating weak values.
 - **`NanoOAuth.buildAuthorizationUri`**: `extraParameters` no longer replaces `state`, the PKCE challenge or any parameter set by the other arguments, and the query already in `authorizationEndpoint` is kept.
 - **`NanoRepository` telemetry**: Breadcrumbs and parse error reasons carry the base `endpoint`, the error type and the status code, never the id in the path or the server text.
+- **`NanoErrorPage`**: The default page no longer shows the requested path, which a deep link could use to display a fake message. The path is still available in `errorBuilder`.
 
 ## 1.2.0 (2026-11-18)
 

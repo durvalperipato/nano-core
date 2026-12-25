@@ -197,5 +197,52 @@ void main() {
         expect(find.text('Product ID: 999'), findsOneWidget);
       },
     );
+
+    group('unknown route', () {
+      Future<void> openUnknownRoute(
+        WidgetTester tester, {
+        Widget Function(BuildContext context, NanoRouteError error)?
+        errorBuilder,
+      }) async {
+        final router = NanoRouter(
+          initialRoute: '/home',
+          errorBuilder: errorBuilder,
+          routes: [
+            NanoRoute(
+              path: '/home',
+              builder: (context, _) => const Text('Home Screen'),
+            ),
+          ],
+        );
+        await tester.pumpWidget(
+          MaterialApp(
+            navigatorKey: NanoRouter.navigatorKey,
+            onGenerateRoute: router.onGenerateRoute,
+            initialRoute: router.initialRoute,
+          ),
+        );
+        NanoRouter.navigatorKey.currentState?.pushNamed('/Call-0800-000');
+        await tester.pumpAndSettle();
+      }
+
+      testWidgets('the default page does not show the path', (tester) async {
+        await openUnknownRoute(tester);
+
+        expect(
+          find.text('The requested page could not be found.'),
+          findsOneWidget,
+        );
+        expect(find.textContaining('0800'), findsNothing);
+      });
+
+      testWidgets('errorBuilder receives the path', (tester) async {
+        await openUnknownRoute(
+          tester,
+          errorBuilder: (_, error) => Text('Custom ${error.path}'),
+        );
+
+        expect(find.text('Custom /Call-0800-000'), findsOneWidget);
+      });
+    });
   });
 }
