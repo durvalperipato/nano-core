@@ -31,6 +31,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **`NanoOAuth.buildAuthorizationUri`**: `extraParameters` no longer replaces `state`, the PKCE challenge or any parameter set by the other arguments, and the query already in `authorizationEndpoint` is kept.
 - **`NanoRepository` telemetry**: Breadcrumbs and parse error reasons carry the base `endpoint`, the error type and the status code, never the id in the path or the server text.
 - **`NanoErrorPage`**: The default page no longer shows the requested path, which a deep link could use to display a fake message. The path is still available in `errorBuilder`.
+- **`NanoAuthInterceptor.allowedHosts`**: New opt-in list of hosts that may receive the token in absolute URLs. A 401 from any other host no longer clears the session. The default (`null`) keeps sending the token to every URL.
 
 ## 1.2.0 (2026-11-18)
 

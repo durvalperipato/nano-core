@@ -27,6 +27,7 @@ class NanoAuthInterceptor implements NanoHttpInterceptor {
     this.tokenProvider,
     this.onUnauthorized,
     this.excludePaths = const [],
+    this.allowedHosts,
     NanoAuthRepository<dynamic>? authRepository,
     this.authRepositoryProvider,
     this.refreshOnUnauthorized = false,
@@ -48,6 +49,14 @@ class NanoAuthInterceptor implements NanoHttpInterceptor {
   /// URL path substrings to exclude from token injection and from
   /// [refreshOnUnauthorized] (e.g. login and the token refresh endpoint).
   final List<String> excludePaths;
+
+  /// Hosts that may receive the token in absolute URLs (e.g.
+  /// `['api.example.com']`). Relative paths always receive it.
+  ///
+  /// When `null` (default), every absolute URL receives the token, third
+  /// parties included: set it when the same client also calls other hosts. A
+  /// 401 from a host outside the list neither renews nor clears the session.
+  final List<String>? allowedHosts;
 
   /// When `true`, a 401 calls [NanoAuthRepository.refreshSession] once and,
   /// if it returns `true`, sends the failed request again with the new token.
@@ -72,6 +81,7 @@ class NanoAuthInterceptor implements NanoHttpInterceptor {
 
   @override
   FutureOr<NanoHttpRequest> onRequest(NanoHttpRequest request) async {
+    if (!_isAllowedHost(request.url)) return request;
     for (final excluded in excludePaths) {
       if (request.url.contains(excluded)) return request;
     }
@@ -100,6 +110,7 @@ class NanoAuthInterceptor implements NanoHttpInterceptor {
     if (error.statusCode != NanoHttpCode.unauthorized) return null;
     final repository = _activeAuthRepository;
     final request = error.request;
+    if (request != null && !_isAllowedHost(request.url)) return null;
     final canRenew =
         refreshOnUnauthorized &&
         repository != null &&
@@ -115,6 +126,15 @@ class NanoAuthInterceptor implements NanoHttpInterceptor {
   static const _resendable = {'GET', 'POST', 'PUT', 'PATCH', 'DELETE'};
   static const Symbol _retryZoneKey = #nanoAuthRetry;
   static final Expando<Future<bool>> _renewals = Expando('nano_auth_renewal');
+
+  bool _isAllowedHost(String url) {
+    final hosts = allowedHosts;
+    if (hosts == null) return true;
+    final uri = Uri.tryParse(url);
+    if (uri == null) return false;
+    final isRelative = !uri.hasScheme && !uri.hasAuthority;
+    return isRelative || hosts.contains(uri.host);
+  }
 
   void _expireSession(NanoAuthRepository<dynamic>? repository) {
     repository?.clearSession();

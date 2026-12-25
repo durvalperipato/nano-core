@@ -436,4 +436,75 @@ void main() {
       expect(unauthorizedCount, 1);
     });
   });
+
+  group('NanoAuthInterceptor allowedHosts', () {
+    late FakeAuthRepository authRepo;
+    late int unauthorizedCount;
+
+    setUp(() {
+      authRepo = FakeAuthRepository(storage: FakeStorage())..saveToken('jwt');
+      unauthorizedCount = 0;
+    });
+
+    NanoAuthInterceptor build({List<String>? allowedHosts}) =>
+        NanoAuthInterceptor(
+          authRepository: authRepo,
+          allowedHosts: allowedHosts,
+          onUnauthorized: () => unauthorizedCount++,
+        );
+
+    Future<bool> receivesToken(
+      String url, {
+      List<String>? allowedHosts = const ['api.example.com'],
+    }) async {
+      final request = await build(
+        allowedHosts: allowedHosts,
+      ).onRequest(NanoHttpRequest(method: 'GET', url: url));
+      return request.headers.containsKey('Authorization');
+    }
+
+    NanoHttpError unauthorizedFrom(String url) => NanoHttpError(
+      message: 'Unauthorized',
+      statusCode: NanoHttpCode.unauthorized,
+      request: NanoHttpRequest(method: 'GET', url: url),
+    );
+
+    test('a listed host receives the token', () async {
+      expect(await receivesToken('https://api.example.com/me'), isTrue);
+    });
+
+    test('a host outside the list does not receive the token', () async {
+      expect(await receivesToken('https://cdn.other.com/a.png'), isFalse);
+      expect(await receivesToken('//cdn.other.com/a.png'), isFalse);
+    });
+
+    test('a lookalike host does not receive the token', () async {
+      expect(await receivesToken('https://api.example.com.evil.com/'), isFalse);
+      expect(await receivesToken('https://api.example.com@evil.com/'), isFalse);
+    });
+
+    test('a relative path receives the token', () async {
+      expect(await receivesToken('/me'), isTrue);
+    });
+
+    test('a 401 from a host outside the list keeps the session', () {
+      final interceptor = build(allowedHosts: ['api.example.com'])
+        ..onError(unauthorizedFrom('https://cdn.other.com/a.png'));
+      expect(authRepo.isAuthenticated, isTrue);
+      expect(unauthorizedCount, 0);
+
+      interceptor.onError(unauthorizedFrom('https://api.example.com/me'));
+      expect(authRepo.isAuthenticated, isFalse);
+      expect(unauthorizedCount, 1);
+    });
+
+    test('without the option every host is treated as before', () async {
+      const url = 'https://cdn.other.com/a.png';
+      expect(await receivesToken(url, allowedHosts: null), isTrue);
+
+      await build().onError(unauthorizedFrom(url));
+      expect(authRepo.isAuthenticated, isFalse);
+      expect(unauthorizedCount, 1);
+    });
+  });
 }
