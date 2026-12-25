@@ -72,17 +72,31 @@ abstract class NanoRepository<Entity extends NanoEntity<Id>, Id> {
   /// Builds the endpoint URL path used for [getAll]. Defaults to [endpoint].
   String endpointGetAll() => endpoint;
 
-  /// Builds the endpoint URL path used for [getById]. Defaults to `$endpoint/$id`.
-  String endpointGetById(Id id) => '$endpoint/$id';
+  /// Builds the endpoint URL path used for [getById]. Defaults to
+  /// `$endpoint/$id`, with the id percent-encoded.
+  String endpointGetById(Id id) => _endpointWithId(id);
 
   /// Builds the endpoint URL path used for [create]. Defaults to [endpoint].
   String endpointCreate(Entity entity) => endpoint;
 
-  /// Builds the endpoint URL path used for [update]. Defaults to `$endpoint/${entity.id}`.
-  String endpointUpdate(Entity entity) => '$endpoint/${entity.id}';
+  /// Builds the endpoint URL path used for [update]. Defaults to
+  /// `$endpoint/${entity.id}`, with the id percent-encoded.
+  String endpointUpdate(Entity entity) => _endpointWithId(entity.id);
 
-  /// Builds the endpoint URL path used for [delete]. Defaults to `$endpoint/$id`.
-  String endpointDelete(Id id) => '$endpoint/$id';
+  /// Builds the endpoint URL path used for [delete]. Defaults to
+  /// `$endpoint/$id`, with the id percent-encoded.
+  String endpointDelete(Id id) => _endpointWithId(id);
+
+  /// Keeps [id] as a single path segment: an id from outside (e.g. a deep
+  /// link) must not reach another endpoint. `.` and `..` survive encoding, so
+  /// they are rejected.
+  String _endpointWithId(Id? id) {
+    final segment = '$id';
+    if (segment == '.' || segment == '..') {
+      throw ArgumentError.value(id, 'id', 'Not a valid path segment');
+    }
+    return '$endpoint/${Uri.encodeComponent(segment)}';
+  }
 
   /// The adapter used to deserialize [Entity] from JSON.
   final NanoReadAdapter<Entity> adapter;

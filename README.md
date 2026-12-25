@@ -883,9 +883,10 @@ class UserRepository extends NanoRepository<User, String> {
   @override
   String endpointUpdate(User entity) => '$endpoint/profile';
 
-  // Custom detail path:
+  // Custom detail path (default paths encode the id, so encode it here too):
   @override
-  String endpointGetById(String id) => '$endpoint/details/$id';
+  String endpointGetById(String id) =>
+      '$endpoint/details/${Uri.encodeComponent(id)}';
 
   // Custom creation path:
   @override
