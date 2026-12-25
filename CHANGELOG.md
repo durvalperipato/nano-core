@@ -33,6 +33,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **`NanoErrorPage`**: The default page no longer shows the requested path, which a deep link could use to display a fake message. The path is still available in `errorBuilder`.
 - **`NanoAuthInterceptor.allowedHosts`**: New opt-in list of hosts that may receive the token in absolute URLs. A 401 from any other host no longer clears the session. The default (`null`) keeps sending the token to every URL.
 - **`NanoRouteArgs.get`**: Documents that it falls back to URL values, which any app or website can set through a deep link. Read values that must come only from inside the app with `as`.
+- **`NanoRouteObserver` telemetry**: Screen views and breadcrumbs now carry the route template (`/product/:id`, or `/404` for unknown routes) instead of the requested URL, so ids and query tokens never reach analytics or crash reports. The observer injected by `NanoApp` no longer sends route arguments; your own observer can do the same with the new `trackArguments: false`.
 
 ## 1.2.0 (2026-11-18)
 

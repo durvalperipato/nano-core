@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'internal/nano_guarded_page.dart';
 import 'internal/nano_route_matcher.dart';
+import 'internal/nano_route_settings.dart';
 import 'models/nano_paths.dart';
 import 'models/nano_route_args.dart';
 import 'models/nano_route_code.dart';
@@ -85,6 +86,7 @@ class NanoRouter {
   }
 
   static const String _pathSeparator = '/';
+  static const String _notFoundTemplate = '/404';
 
   String _joinPaths(String parent, String child) {
     if (child.isEmpty) return parent.isEmpty ? NanoPaths.root : parent;
@@ -132,7 +134,7 @@ class NanoRouter {
 
     if (route == null) {
       return MaterialPageRoute<dynamic>(
-        settings: settings,
+        settings: NanoRouteSettings(settings, template: _notFoundTemplate),
         builder: (context) => NanoErrorPage(
           error: NanoRouteError(
             path: path,
@@ -167,7 +169,7 @@ class NanoRouter {
 
     if (route is NanoAnimatedRoute) {
       return PageRouteBuilder<dynamic>(
-        settings: settings,
+        settings: NanoRouteSettings(settings, template: matchedCanonicalPath),
         transitionDuration: route.transitionDuration,
         reverseTransitionDuration: route.reverseTransitionDuration,
         opaque: route.opaque,
@@ -181,7 +183,7 @@ class NanoRouter {
     }
 
     return MaterialPageRoute<dynamic>(
-      settings: settings,
+      settings: NanoRouteSettings(settings, template: matchedCanonicalPath),
       builder: (context) => page,
     );
   }

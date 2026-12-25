@@ -1,5 +1,6 @@
 import 'package:flutter/widgets.dart';
 import '../../telemetry/nano_telemetry.dart';
+import '../internal/nano_route_settings.dart';
 import '../models/nano_route_args.dart';
 
 /// A specialized navigation observer providing high-level callbacks for
@@ -13,6 +14,7 @@ class NanoRouteObserver extends NavigatorObserver {
     this.onRouteReplaced,
     this.onRouteRemoved,
     this.autoTrackScreens = true,
+    this.trackArguments = true,
   });
 
   /// Called whenever the active route changes (push, pop, or replace).
@@ -36,7 +38,15 @@ class NanoRouteObserver extends NavigatorObserver {
 
   /// Whether to automatically track screen views and navigation breadcrumbs
   /// through [NanoTelemetry]. Defaults to `true`.
+  ///
+  /// The screen name is the route template (e.g. `/product/:id`), or the route
+  /// name without query and fragment when `NanoRouter` did not generate it.
   final bool autoTrackScreens;
+
+  /// Whether to send the in-memory route arguments as screen parameters when
+  /// they are a [Map]. They may hold personal data (documents, amounts): the
+  /// observer that `NanoApp` injects sets this to `false`.
+  final bool trackArguments;
 
   Map<String, dynamic>? _extractParameters(Object? data) {
     if (data is Map<String, dynamic>) return data;
@@ -46,9 +56,20 @@ class NanoRouteObserver extends NavigatorObserver {
     return null;
   }
 
-  void _track(String screenName, NanoRouteArgs args, {required String action}) {
+  /// The URL itself never goes to telemetry: it may carry tokens and ids.
+  static String _screenName(Route<dynamic> route) => switch (route.settings) {
+    NanoRouteSettings(:final template) => template,
+    RouteSettings(:final name) => (name ?? '').split(RegExp('[?#]')).first,
+  };
+
+  void _track(
+    Route<dynamic> route,
+    NanoRouteArgs args, {
+    required String action,
+  }) {
+    final screenName = _screenName(route);
     if (!autoTrackScreens || screenName.isEmpty) return;
-    final params = _extractParameters(args.data);
+    final params = trackArguments ? _extractParameters(args.data) : null;
     NanoTelemetry.onScreenView(screenName, parameters: params);
     NanoTelemetry.log('Navigation: $action -> $screenName');
   }
@@ -64,7 +85,7 @@ class NanoRouteObserver extends NavigatorObserver {
       onRoutePushed?.call(to, args);
       onRouteChange?.call(from, to, args);
       if (route is PageRoute) {
-        _track(to, args, action: 'push');
+        _track(route, args, action: 'push');
       }
     }
   }
@@ -79,8 +100,8 @@ class NanoRouteObserver extends NavigatorObserver {
     if (from.isNotEmpty) {
       onRoutePopped?.call(from, to);
       onRouteChange?.call(from, to, args);
-      if (to != null && to.isNotEmpty && previousRoute is PageRoute) {
-        _track(to, args, action: 'pop back to');
+      if (previousRoute is PageRoute) {
+        _track(previousRoute, args, action: 'pop back to');
       }
     }
   }
@@ -96,7 +117,7 @@ class NanoRouteObserver extends NavigatorObserver {
       onRouteReplaced?.call(to, from);
       onRouteChange?.call(from, to, args);
       if (newRoute is PageRoute) {
-        _track(to, args, action: 'replace');
+        _track(newRoute, args, action: 'replace');
       }
     }
   }
@@ -108,7 +129,7 @@ class NanoRouteObserver extends NavigatorObserver {
     if (path.isNotEmpty) {
       onRouteRemoved?.call(path);
       if (route is PageRoute) {
-        NanoTelemetry.log('Navigation: removed -> $path');
+        NanoTelemetry.log('Navigation: removed -> ${_screenName(route)}');
       }
     }
   }

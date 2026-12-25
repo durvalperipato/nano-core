@@ -181,7 +181,7 @@ class NanoApp extends StatelessWidget {
             NanoTelemetry.instance.hasCrashObservers)) {
       final hasRouteObserver = combined.any((o) => o is NanoRouteObserver);
       if (!hasRouteObserver) {
-        combined.add(NanoRouteObserver());
+        combined.add(NanoRouteObserver(trackArguments: false));
       }
     }
     return combined;

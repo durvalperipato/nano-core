@@ -507,6 +507,7 @@ final appRouter = NanoRouter(
   observers: [
     // 🔭 Track screens automatically with Firebase Analytics / Datadog:
     NanoRouteObserver(
+      trackArguments: false, // Arguments may hold personal data
       onRouteChange: (from, to, args) {
         debugPrint('Navigated from: $from -> to: $to');
       },
@@ -1445,7 +1446,7 @@ void main() async {
 
 When telemetry observers are configured, the framework handles the heavy lifting automatically:
 
-1. **Anti-Cardinality Screen Tracking**: `NanoRouter` and `NanoRouteObserver` automatically track `PageRoute` screen views. Canonical route templates (e.g., `"/product/:id"`) are sent as `screenName` while dynamic values go into `parameters`, preventing dashboard fragmentation.
+1. **Anti-Cardinality Screen Tracking**: `NanoRouter` and `NanoRouteObserver` automatically track `PageRoute` screen views. Canonical route templates (e.g., `"/product/:id"`) are sent as `screenName`; path values, query string and fragment are never sent. The observer injected by `NanoApp` does not send route arguments either; in your own `NanoRouteObserver`, pass `trackArguments: false` when they may hold personal data.
 2. **Automatic Flutter & Platform Crash Wiring**: `NanoApp` automatically connects `FlutterError.onError` and `PlatformDispatcher.instance.onError` to `NanoTelemetry.recordError(..., fatal: true)`.
 3. **Smart Repository Telemetry**: `NanoRepository` automatically catches real JSON parsing/adapter exceptions (`TypeError`, `FormatException`) and reports them as bugs via `recordError`, while operational network failures (offline, 401, timeouts) are recorded as non-polluting diagnostic breadcrumbs (`NanoTelemetry.log`).
 

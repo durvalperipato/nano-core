@@ -317,6 +317,98 @@ void main() {
       expect(analytics.screenParameters.last, {'id': '42'});
       expect(crash.breadcrumbs, contains('Navigation: push -> /details'));
     });
+
+    testWidgets('trackArguments: false does not send arguments', (
+      tester,
+    ) async {
+      final analytics = MockAnalyticsObserver();
+      NanoTelemetry.init(analyticsObservers: [analytics]);
+      final navigatorKey = GlobalKey<NavigatorState>();
+
+      await tester.pumpWidget(
+        MaterialApp(
+          navigatorKey: navigatorKey,
+          navigatorObservers: [NanoRouteObserver(trackArguments: false)],
+          routes: {
+            '/': (context) => const Text('Home'),
+            '/details': (context) => const Text('Details'),
+          },
+        ),
+      );
+      navigatorKey.currentState?.pushNamed('/details', arguments: {'id': '42'});
+      await tester.pumpAndSettle();
+
+      expect(analytics.screens.last, '/details');
+      expect(analytics.screenParameters.last, isNull);
+    });
+
+    group('with NanoApp and NanoRouter', () {
+      late MockAnalyticsObserver analytics;
+      late MockCrashObserver crash;
+
+      Future<void> open(
+        WidgetTester tester,
+        String location, {
+        Object? arguments,
+      }) async {
+        analytics = MockAnalyticsObserver();
+        crash = MockCrashObserver();
+        NanoTelemetry.init(
+          analyticsObservers: [analytics],
+          crashObservers: [crash],
+        );
+        Widget page(BuildContext context, NanoRouteArgs args) =>
+            const Text('Page');
+        await tester.pumpWidget(
+          NanoApp(
+            autoWireCrashHandlers: false,
+            router: NanoRouter(
+              routes: [
+                NanoRoute(path: '/', builder: page),
+                NanoRoute(path: '/reset-password', builder: page),
+                NanoRoute(path: '/product/:id', builder: page),
+                NanoRoute(path: '/pix/confirm', builder: page),
+              ],
+            ),
+          ),
+        );
+        NanoRouter.navigatorKey.currentState?.pushNamed(
+          location,
+          arguments: arguments,
+        );
+        await tester.pumpAndSettle();
+      }
+
+      testWidgets('query and fragment are not sent', (tester) async {
+        await open(tester, '/reset-password?token=S3CR3T#S3CR3T');
+
+        expect(analytics.screens.last, '/reset-password');
+        expect(crash.breadcrumbs.last, 'Navigation: push -> /reset-password');
+      });
+
+      testWidgets('a path value is sent as the route template', (tester) async {
+        await open(tester, '/product/42');
+
+        expect(analytics.screens.last, '/product/:id');
+        expect(crash.breadcrumbs.last, 'Navigation: push -> /product/:id');
+      });
+
+      testWidgets('an unknown route is sent as /404', (tester) async {
+        await open(tester, '/old/S3CR3T');
+
+        expect(analytics.screens.last, '/404');
+        expect(crash.breadcrumbs.last, 'Navigation: push -> /404');
+      });
+
+      testWidgets('the injected observer does not send arguments', (
+        tester,
+      ) async {
+        await open(tester, '/pix/confirm', arguments: {'cpf': '12345678909'});
+
+        expect(analytics.screens.last, '/pix/confirm');
+        expect(analytics.screenParameters, everyElement(isNull));
+      });
+    });
   });
 
   group('NanoApp Global Error Handlers', () {
