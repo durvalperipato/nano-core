@@ -37,7 +37,8 @@ class NanoPaginatedListView<T> extends StatefulWidget {
   /// Widget displayed during the initial full page load.
   final Widget? loadingWidget;
 
-  /// Builder displayed when an error occurs.
+  /// Builder displayed when an error occurs. When omitted, a generic message
+  /// is shown: the error may hold internal details (hosts, server text).
   final Widget Function(BuildContext context, Object error)? errorBuilder;
 
   /// Spinner widget displayed at the bottom while fetching subsequent pages.
@@ -120,7 +121,7 @@ class _NanoPaginatedListViewState<T> extends State<NanoPaginatedListView<T>> {
               children: [
                 const Icon(Icons.error_outline, size: 48, color: Colors.red),
                 const SizedBox(height: 12),
-                Text('Failed to load: ${paginator.error}'),
+                const Text('Failed to load.'),
                 const SizedBox(height: 12),
                 ElevatedButton(
                   onPressed: paginator.refresh,
