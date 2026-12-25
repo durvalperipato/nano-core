@@ -19,6 +19,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 - **`NanoCommand`**: Always transitions to the error state before invoking `onError`; previously, providing `onError` kept the command out of the error state.
+- **`NanoPkce` on the web**: `NanoPkceMethod.s256` no longer throws `Unsupported operation: Uint64 accessor not supported by dart2js` in apps compiled to JavaScript.
 
 ### Security
 - **Auth tokens**: Access and refresh tokens are credentials and belong in a storage encrypted at rest, apart from general preferences. Tokens left in the general storage by older versions should be deleted, not migrated, so users sign in again with fresh tokens.
