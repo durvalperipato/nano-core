@@ -171,4 +171,31 @@ void main() {
       expect(warnings, isEmpty);
     });
   });
+
+  group('NanoAuthRepository registered cache', () {
+    late NanoMemoryCache cache;
+
+    setUp(() async {
+      await GetIt.I.reset();
+      cache = NanoMemoryCache()..set('/orders', 'statement of user A');
+    });
+
+    tearDown(() async => GetIt.I.reset());
+
+    test('logout empties the cache registered in GetIt', () async {
+      GetIt.I.registerSingleton<NanoCache>(cache);
+
+      await TestAuthRepository(storage: MemoryStorage()).logout();
+
+      expect(cache.get<String>('/orders'), isNull);
+    });
+
+    test('clearSession works without a registered cache', () {
+      final repo = TestAuthRepository(storage: MemoryStorage())
+        ..saveToken('jwt');
+
+      expect(repo.clearSession, returnsNormally);
+      expect(repo.isAuthenticated, isFalse);
+    });
+  });
 }

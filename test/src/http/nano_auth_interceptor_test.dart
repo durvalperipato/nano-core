@@ -277,6 +277,21 @@ void main() {
         expect(unauthorizedCalled, isTrue);
       },
     );
+
+    test('a 401 without renewal empties the cache registered in GetIt', () {
+      final cache = NanoMemoryCache()..set('/orders', 'statement of user A');
+      GetIt.I.registerSingleton<NanoCache>(cache);
+      authRepo.saveToken('jwt-12345');
+
+      NanoAuthInterceptor(authRepository: authRepo).onError(
+        const NanoHttpError(
+          message: 'Unauthorized',
+          statusCode: NanoHttpCode.unauthorized,
+        ),
+      );
+
+      expect(cache.get<String>('/orders'), isNull);
+    });
   });
 
   group('NanoAuthInterceptor refreshOnUnauthorized', () {

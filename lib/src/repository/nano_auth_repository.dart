@@ -1,5 +1,6 @@
 import 'package:get_it/get_it.dart';
 
+import '../cache/nano_cache.dart';
 import '../entity/nano_entity.dart';
 import '../http/nano_http_client.dart';
 import '../logger/nano_logger.dart';
@@ -88,10 +89,16 @@ abstract class NanoAuthRepository<Session extends NanoEntity<dynamic>> {
     }
   }
 
-  /// Clears stored authentication and refresh tokens from [storage].
+  /// Clears stored authentication and refresh tokens from [storage] and
+  /// empties the [NanoCache] registered in [GetIt], so responses cached for
+  /// this user never reach the next one.
+  ///
+  /// A cache passed straight to a repository (not registered in [GetIt])
+  /// must be cleared by the app on logout.
   void clearSession() {
     storage?.delete(tokenStorageKey);
     storage?.delete(refreshTokenStorageKey);
+    if (GetIt.I.isRegistered<NanoCache>()) GetIt.I<NanoCache>().clear();
   }
 
   /// Refreshes the active session using the stored [refreshToken].
