@@ -29,6 +29,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **`NanoHttpLogInterceptor`**: `logBody` now defaults to `false` and also covers error bodies. Passwords, tokens, secrets, cookies and API keys are masked in headers, query parameters, URLs and bodies. Pass `logBody: true` to see bodies again.
 - **`NanoPkce.generate`**: Throws a `RangeError` for a verifier outside 32 to 96 bytes (RFC 7636) or a state or nonce below 16 bytes, instead of generating weak values.
 - **`NanoOAuth.buildAuthorizationUri`**: `extraParameters` no longer replaces `state`, the PKCE challenge or any parameter set by the other arguments, and the query already in `authorizationEndpoint` is kept.
+- **`NanoRepository` telemetry**: Breadcrumbs and parse error reasons carry the base `endpoint`, the error type and the status code, never the id in the path or the server text.
 
 ## 1.2.0 (2026-11-18)
 

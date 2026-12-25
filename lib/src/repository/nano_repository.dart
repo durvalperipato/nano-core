@@ -7,6 +7,7 @@ import '../cache/nano_cache_policy.dart';
 import '../entity/nano_entity.dart';
 import '../extensions/nano_http_response_extension.dart';
 import '../http/nano_http_client.dart';
+import '../http/nano_http_error.dart';
 import '../pagination/nano_paginated_result.dart';
 import '../pagination/nano_pagination.dart';
 import '../strategy/nano_data_strategy.dart';
@@ -102,19 +103,25 @@ abstract class NanoRepository<Entity extends NanoEntity<Id>, Id> {
   void invalidateCache({String? prefix}) =>
       cache?.clear(prefix: prefix ?? endpoint);
 
-  T _safeParse<T>(
-    T Function() parse, {
-    required String action,
-    String? path,
-  }) {
+  /// Leaves a breadcrumb without the id or the server text, which may hold
+  /// personal data.
+  void _logFailure(String action, Object error) {
+    final reason = error is NanoHttpError
+        ? 'NanoHttpError(statusCode: ${error.statusCode})'
+        : '${error.runtimeType}';
+    NanoTelemetry.log(
+      'Repo [$runtimeType]: $action failed at $endpoint: $reason',
+    );
+  }
+
+  T _safeParse<T>(T Function() parse, {required String action}) {
     try {
       return parse();
     } catch (e, s) {
-      final location = path != null ? ' at $path' : '';
       NanoTelemetry.recordError(
         e,
         s,
-        reason: 'Failed to parse $Entity $action in $runtimeType$location',
+        reason: 'Failed to parse $Entity $action in $runtimeType at $endpoint',
       );
       rethrow;
     }
@@ -161,7 +168,6 @@ abstract class NanoRepository<Entity extends NanoEntity<Id>, Id> {
           );
         },
         action: 'paginated payload',
-        path: path,
       );
     }
 
@@ -202,7 +208,7 @@ abstract class NanoRepository<Entity extends NanoEntity<Id>, Id> {
           return parseResult(cached, null);
         }
       }
-      NanoTelemetry.log('Repo [$runtimeType]: getAll failed at $path: $e');
+      _logFailure('getAll', e);
       rethrow;
     }
   }
@@ -248,7 +254,6 @@ abstract class NanoRepository<Entity extends NanoEntity<Id>, Id> {
       final entity = _safeParse(
         () => adapter.fromMap(data),
         action: 'from response',
-        path: path,
       );
       return entity;
     } catch (e) {
@@ -258,12 +263,11 @@ abstract class NanoRepository<Entity extends NanoEntity<Id>, Id> {
           final cachedEntity = _safeParse(
             () => adapter.fromMap(cached),
             action: 'from cache',
-            path: path,
           );
           return cachedEntity;
         }
       }
-      NanoTelemetry.log('Repo [$runtimeType]: getById failed at $path: $e');
+      _logFailure('getById', e);
       rethrow;
     }
   }
@@ -302,7 +306,6 @@ abstract class NanoRepository<Entity extends NanoEntity<Id>, Id> {
     return _safeParse(
       () => adapter.fromMap(data),
       action: 'create response',
-      path: path,
     );
   }
 
@@ -340,7 +343,6 @@ abstract class NanoRepository<Entity extends NanoEntity<Id>, Id> {
     return _safeParse(
       () => adapter.fromMap(data),
       action: 'update response',
-      path: path,
     );
   }
 

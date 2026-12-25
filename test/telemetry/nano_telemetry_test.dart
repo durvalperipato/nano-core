@@ -390,7 +390,73 @@ void main() {
         );
       },
     );
+
+    group('personal data', () {
+      late MockCrashObserver crash;
+
+      setUp(() {
+        crash = MockCrashObserver();
+        NanoTelemetry.init(crashObservers: [crash]);
+      });
+
+      test('getById breadcrumb has no id and no server text', () async {
+        final repo = _TestRepo(
+          client: _RejectingHttpClient(),
+          adapter: _TestAdapter(),
+        );
+
+        await expectLater(
+          repo.getById('12345678909'),
+          throwsA(isA<NanoHttpError>()),
+        );
+
+        expect(crash.breadcrumbs.single, contains('getById failed at /items:'));
+        expect(crash.breadcrumbs.single, isNot(contains('12345678909')));
+        expect(crash.breadcrumbs.single, isNot(contains('blocked')));
+      });
+
+      test('getAll breadcrumb has the status code', () async {
+        final repo = _TestRepo(
+          client: _RejectingHttpClient(),
+          adapter: _TestAdapter(),
+        );
+
+        await expectLater(repo.getAll(), throwsA(isA<NanoHttpError>()));
+
+        expect(
+          crash.breadcrumbs.single,
+          endsWith('getAll failed at /items: NanoHttpError(statusCode: 422)'),
+        );
+      });
+
+      test('parse error reason has no id', () async {
+        final repo = _TestRepo(
+          client: _MockHttpClient(responseData: {'invalid': 'payload'}),
+          adapter: _ThrowingAdapter(),
+        );
+
+        await expectLater(
+          repo.getById('12345678909'),
+          throwsA(isA<FormatException>()),
+        );
+
+        expect(crash.reasons.single, endsWith('at /items'));
+      });
+    });
   });
+}
+
+/// Client whose server refuses every GET with personal data in the message.
+class _RejectingHttpClient extends _MockHttpClient {
+  @override
+  Future<NanoHttpResponse<T>> get<T>(
+    String path, {
+    Map<String, dynamic>? queryParameters,
+    Map<String, String>? headers,
+  }) async => throw const NanoHttpError(
+    message: 'Document 12345678909 blocked',
+    statusCode: 422,
+  );
 }
 
 class _TestEntity extends NanoEntity<String> {
