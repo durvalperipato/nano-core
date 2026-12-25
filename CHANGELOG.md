@@ -26,6 +26,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **`NanoAuthRepository.clearSession`**: Also empties the `NanoCache` registered in `GetIt` (on logout and when a 401 clears the session), so responses cached for one user never reach the next. A cache passed straight to a repository must be cleared by the app.
 - **README**: The storage and dependency injection examples no longer keep auth tokens in `SharedPreferences`; they pass a storage encrypted at rest to `AuthRepository`.
 - **`NanoPaginatedListView`**: The default error view shows a generic message instead of the raw exception, which could expose internal hosts and server text. The error is still available in `errorBuilder` and `NanoPaginator.error`.
+- **`NanoHttpLogInterceptor`**: `logBody` now defaults to `false` and also covers error bodies. Passwords, tokens, secrets, cookies and API keys are masked in headers, query parameters, URLs and bodies. Pass `logBody: true` to see bodies again.
 
 ## 1.2.0 (2026-11-18)
 
