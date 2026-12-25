@@ -17,7 +17,10 @@ abstract final class NanoOAuth {
   /// - [state]: Explicit anti-CSRF state token if not provided by [pkce].
   /// - [nonce]: Explicit OIDC nonce token if not provided by [pkce].
   /// - [extraParameters]: Additional custom query parameters required by
-  ///   specific identity providers.
+  ///   specific identity providers. They never replace the parameters set by
+  ///   the other arguments (`state`, `code_challenge`, `redirect_uri`...).
+  ///
+  /// Query parameters already in [authorizationEndpoint] are kept.
   static Uri buildAuthorizationUri({
     required String authorizationEndpoint,
     required String clientId,
@@ -29,7 +32,10 @@ abstract final class NanoOAuth {
     String? nonce,
     Map<String, String>? extraParameters,
   }) {
+    final endpoint = Uri.parse(authorizationEndpoint);
     final queryParams = <String, String>{
+      ...endpoint.queryParameters,
+      ...?extraParameters,
       'client_id': clientId,
       'redirect_uri': redirectUri,
       'response_type': responseType,
@@ -54,13 +60,7 @@ abstract final class NanoOAuth {
       queryParams['nonce'] = effectiveNonce;
     }
 
-    if (extraParameters != null && extraParameters.isNotEmpty) {
-      queryParams.addAll(extraParameters);
-    }
-
-    return Uri.parse(
-      authorizationEndpoint,
-    ).replace(queryParameters: queryParams);
+    return endpoint.replace(queryParameters: queryParams);
   }
 
   /// Builds a standard `application/x-www-form-urlencoded` payload to exchange

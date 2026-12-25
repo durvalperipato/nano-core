@@ -157,5 +157,37 @@ void main() {
       expect(body['client_id'], equals('CLIENT_ID'));
       expect(body['device_code'], equals('DEVICE_CODE_123'));
     });
+
+    test('extraParameters never replaces state or the PKCE challenge', () {
+      final pkce = NanoPkce.generate();
+      final query = NanoOAuth.buildAuthorizationUri(
+        authorizationEndpoint: 'https://idp.example.com/authorize',
+        clientId: 'CLIENT_ID',
+        redirectUri: 'myapp://oauth/callback',
+        pkce: pkce,
+        extraParameters: {
+          'state': 'fixed',
+          'code_challenge': 'fixed',
+          'code_challenge_method': 'plain',
+          'prompt': 'login',
+        },
+      ).queryParameters;
+
+      expect(query['state'], pkce.state);
+      expect(query['code_challenge'], pkce.codeChallenge);
+      expect(query['code_challenge_method'], 'S256');
+      expect(query['prompt'], 'login');
+    });
+
+    test('buildAuthorizationUri keeps the query of the endpoint', () {
+      final uri = NanoOAuth.buildAuthorizationUri(
+        authorizationEndpoint: 'https://idp.example.com/authorize?p=B2C',
+        clientId: 'CLIENT_ID',
+        redirectUri: 'myapp://oauth/callback',
+      );
+
+      expect(uri.queryParameters['p'], 'B2C');
+      expect(uri.queryParameters['client_id'], 'CLIENT_ID');
+    });
   });
 }

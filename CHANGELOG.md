@@ -27,6 +27,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **README**: The storage and dependency injection examples no longer keep auth tokens in `SharedPreferences`; they pass a storage encrypted at rest to `AuthRepository`.
 - **`NanoPaginatedListView`**: The default error view shows a generic message instead of the raw exception, which could expose internal hosts and server text. The error is still available in `errorBuilder` and `NanoPaginator.error`.
 - **`NanoHttpLogInterceptor`**: `logBody` now defaults to `false` and also covers error bodies. Passwords, tokens, secrets, cookies and API keys are masked in headers, query parameters, URLs and bodies. Pass `logBody: true` to see bodies again.
+- **`NanoPkce.generate`**: Throws a `RangeError` for a verifier outside 32 to 96 bytes (RFC 7636) or a state or nonce below 16 bytes, instead of generating weak values.
+- **`NanoOAuth.buildAuthorizationUri`**: `extraParameters` no longer replaces `state`, the PKCE challenge or any parameter set by the other arguments, and the query already in `authorizationEndpoint` is kept.
 
 ## 1.2.0 (2026-11-18)
 
