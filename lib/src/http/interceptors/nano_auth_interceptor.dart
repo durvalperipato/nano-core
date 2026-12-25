@@ -108,6 +108,8 @@ class NanoAuthInterceptor implements NanoHttpInterceptor {
   @override
   FutureOr<NanoHttpResponse<dynamic>?> onError(NanoHttpError error) {
     if (error.statusCode != NanoHttpCode.unauthorized) return null;
+    // A 401 raised by the renewal itself must fail it, never wait for it.
+    if (Zone.current[_renewalZoneKey] == true) return null;
     final repository = _activeAuthRepository;
     final request = error.request;
     if (request != null && !_isAllowedHost(request.url)) return null;
@@ -125,6 +127,7 @@ class NanoAuthInterceptor implements NanoHttpInterceptor {
 
   static const _resendable = {'GET', 'POST', 'PUT', 'PATCH', 'DELETE'};
   static const Symbol _retryZoneKey = #nanoAuthRetry;
+  static const Symbol _renewalZoneKey = #nanoAuthRenewal;
   static final Expando<Future<bool>> _renewals = Expando('nano_auth_renewal');
 
   bool _isAllowedHost(String url) {
@@ -157,10 +160,13 @@ class NanoAuthInterceptor implements NanoHttpInterceptor {
 
   /// Shares one in-flight renewal among concurrent 401s.
   Future<bool> _renewOnce(NanoAuthRepository<dynamic> repository) =>
-      _renewals[repository] ??= repository
-          .refreshSession()
-          .catchError((Object _) => false)
-          .whenComplete(() => _renewals[repository] = null);
+      _renewals[repository] ??=
+          runZoned(
+                repository.refreshSession,
+                zoneValues: {_renewalZoneKey: true},
+              )
+              .catchError((Object _) => false)
+              .whenComplete(() => _renewals[repository] = null);
 
   /// Sends [request] again without the old authorization header; [onRequest]
   /// adds the new token.

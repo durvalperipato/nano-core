@@ -72,6 +72,19 @@ class RenewingAuthRepository extends NanoAuthRepository<MockUserSession> {
   }
 }
 
+/// Repository that renews through the same client, like a real app.
+class HttpRenewingAuthRepository extends RenewingAuthRepository {
+  HttpRenewingAuthRepository({required super.client, required super.storage});
+
+  @override
+  Future<bool> refreshSession() async {
+    refreshCalls++;
+    await client.post<void>('/auth/refresh');
+    saveToken('new-jwt');
+    return true;
+  }
+}
+
 /// Client that runs the interceptor like a real driver and answers 401 to the
 /// first [unauthorizedResponses] requests.
 class FakeHttpClient extends NanoHttpClient {
@@ -434,6 +447,56 @@ void main() {
       expect(repository.refreshCalls, 0);
       expect(repository.clearCalls, 1);
       expect(unauthorizedCount, 1);
+    });
+
+    group('when the refresh endpoint is missing from excludePaths', () {
+      late HttpRenewingAuthRepository repository;
+
+      setUp(() {
+        repository = HttpRenewingAuthRepository(
+          client: client,
+          storage: FakeStorage(),
+        )..saveToken('old-jwt');
+        client.interceptor = NanoAuthInterceptor(
+          authRepository: repository,
+          refreshOnUnauthorized: true,
+          onUnauthorized: () => unauthorizedCount++,
+        );
+      });
+
+      Future<void> failRenewal() async {
+        client.unauthorizedResponses = 2;
+        await expectLater(
+          client.get<void>('/orders').timeout(const Duration(seconds: 2)),
+          throwsA(isA<NanoHttpError>()),
+        );
+      }
+
+      test('a 401 on it ends the request with the error', () async {
+        await failRenewal();
+
+        expect(repository.refreshCalls, 1);
+        expect(repository.isAuthenticated, isFalse);
+      });
+
+      test('a 401 on it expires the session only once', () async {
+        await failRenewal();
+
+        expect(repository.clearCalls, 1);
+        expect(unauthorizedCount, 1);
+      });
+
+      test('a new login renews again after the failure', () async {
+        await failRenewal();
+        repository.saveToken('old-jwt');
+        client.unauthorizedResponses = 1;
+
+        final response = await client.get<void>('/orders');
+
+        expect(response.statusCode, 200);
+        expect(repository.refreshCalls, 2);
+        expect(client.sent.last.headers['Authorization'], 'Bearer new-jwt');
+      });
     });
   });
 
