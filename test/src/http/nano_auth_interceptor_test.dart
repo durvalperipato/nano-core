@@ -500,6 +500,104 @@ void main() {
     });
   });
 
+  group('NanoAuthInterceptor onUnauthorized with concurrent 401s', () {
+    late FakeHttpClient client;
+    late int unauthorizedCount;
+
+    setUp(() {
+      client = FakeHttpClient();
+      unauthorizedCount = 0;
+    });
+
+    RenewingAuthRepository wire({
+      bool refreshOnUnauthorized = false,
+      String? Function()? tokenProvider,
+    }) {
+      final repository = RenewingAuthRepository(
+        client: client,
+        storage: FakeStorage(),
+        renewResult: false,
+      );
+      client.interceptor = NanoAuthInterceptor(
+        authRepository: repository,
+        tokenProvider: tokenProvider,
+        refreshOnUnauthorized: refreshOnUnauthorized,
+        onUnauthorized: () => unauthorizedCount++,
+      );
+      return repository;
+    }
+
+    Future<void> failThreeRequests({Map<String, String>? headers}) {
+      client.unauthorizedResponses = 3;
+      return Future.wait([
+        for (final path in ['/subscriptions', '/plans', '/benefits'])
+          expectLater(
+            client.get<void>(path, headers: headers),
+            throwsA(isA<NanoHttpError>()),
+          ),
+      ]);
+    }
+
+    test('without renewal it runs once', () async {
+      final repository = wire()..saveToken('jwt');
+
+      await failThreeRequests();
+
+      expect(unauthorizedCount, 1);
+      expect(repository.isAuthenticated, isFalse);
+    });
+
+    test('when the shared renewal fails it runs once', () async {
+      final repository = wire(refreshOnUnauthorized: true)..saveToken('jwt');
+
+      await failThreeRequests();
+
+      expect(repository.refreshCalls, 1);
+      expect(unauthorizedCount, 1);
+      expect(repository.isAuthenticated, isFalse);
+    });
+
+    test('it runs again when the session of a new login expires', () async {
+      final repository = wire()..saveToken('jwt');
+      await failThreeRequests();
+
+      repository.saveToken('jwt');
+      await failThreeRequests();
+
+      expect(unauthorizedCount, 2);
+    });
+
+    test('requests in flight during a logout never call it', () async {
+      final repository = wire()..saveToken('jwt');
+
+      final requests = failThreeRequests();
+      await repository.logout();
+      await requests;
+
+      expect(client.sent, hasLength(3));
+      expect(unauthorizedCount, 0);
+    });
+
+    test('a token kept outside the repository calls it on every 401', () async {
+      wire(tokenProvider: () => 'external-jwt');
+
+      await failThreeRequests();
+
+      expect(unauthorizedCount, 3);
+    });
+
+    test(
+      'an authorization header set by the app calls it on every 401',
+      () async {
+        wire();
+
+        await failThreeRequests(headers: {'Authorization': 'Bearer app-jwt'});
+
+        expect(unauthorizedCount, 3);
+      },
+    );
+  });
+
   group('NanoAuthInterceptor allowedHosts', () {
     late FakeAuthRepository authRepo;
     late int unauthorizedCount;

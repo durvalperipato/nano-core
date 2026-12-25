@@ -21,6 +21,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **`NanoCommand`**: Always transitions to the error state before invoking `onError`; previously, providing `onError` kept the command out of the error state.
 - **`NanoPkce` on the web**: `NanoPkceMethod.s256` no longer throws `Unsupported operation: Uint64 accessor not supported by dart2js` in apps compiled to JavaScript.
 - **`NanoAuthInterceptor.refreshOnUnauthorized`**: A 401 from the refresh endpoint itself no longer hangs every pending request when that endpoint is missing from `excludePaths`; the renewal fails and the session is cleared once.
+- **`NanoAuthInterceptor.onUnauthorized`**: Concurrent 401s of the same session now call it once instead of once per request, with or without `refreshOnUnauthorized`. Requests still in flight after a manual logout no longer call it.
 
 ### Security
 - **Auth tokens**: Access and refresh tokens are credentials and belong in a storage encrypted at rest, apart from general preferences. Tokens left in the general storage by older versions should be deleted, not migrated, so users sign in again with fresh tokens.

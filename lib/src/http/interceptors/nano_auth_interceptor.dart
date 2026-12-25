@@ -44,6 +44,8 @@ class NanoAuthInterceptor implements NanoHttpInterceptor {
   final FutureOr<String?> Function()? tokenProvider;
 
   /// Callback executed when an HTTP 401 Unauthorized status is received.
+  /// When the token lives in [NanoAuthRepository], concurrent 401s call it only
+  /// once per session.
   final void Function()? onUnauthorized;
 
   /// URL path substrings to exclude from token injection and from
@@ -86,16 +88,18 @@ class NanoAuthInterceptor implements NanoHttpInterceptor {
       if (request.url.contains(excluded)) return request;
     }
 
-    final token = tokenProvider != null
-        ? await tokenProvider!()
-        : _activeAuthRepository?.token;
+    final sessionToken = _activeAuthRepository?.token;
+    final token = tokenProvider != null ? await tokenProvider!() : sessionToken;
 
     if (token != null && token.isNotEmpty) {
       final updatedHeaders = Map<String, dynamic>.from(request.headers);
       updatedHeaders[headerName] = headerPrefix.isNotEmpty
           ? '$headerPrefix $token'
           : token;
-      return request.copyWith(headers: updatedHeaders);
+      return request.copyWith(
+        headers: updatedHeaders,
+        extra: {...request.extra, _hadSessionKey: sessionToken != null},
+      );
     }
 
     return request;
@@ -121,10 +125,11 @@ class NanoAuthInterceptor implements NanoHttpInterceptor {
         Zone.current[_retryZoneKey] != true &&
         !excludePaths.any(request.url.contains);
     if (canRenew) return _renewAndResend(repository, request);
-    _expireSession(repository);
+    _expireSession(repository, request);
     return null;
   }
 
+  static const _hadSessionKey = 'nanoAuthHadSession';
   static const _resendable = {'GET', 'POST', 'PUT', 'PATCH', 'DELETE'};
   static const Symbol _retryZoneKey = #nanoAuthRetry;
   static const Symbol _renewalZoneKey = #nanoAuthRenewal;
@@ -139,9 +144,15 @@ class NanoAuthInterceptor implements NanoHttpInterceptor {
     return isRelative || hosts.contains(uri.host);
   }
 
-  void _expireSession(NanoAuthRepository<dynamic>? repository) {
+  void _expireSession(
+    NanoAuthRepository<dynamic>? repository,
+    NanoHttpRequest? request,
+  ) {
+    // The session this request was sent with is gone: the app already knows.
+    final alreadyExpired =
+        request?.extra[_hadSessionKey] == true && repository?.token == null;
     repository?.clearSession();
-    onUnauthorized?.call();
+    if (!alreadyExpired) onUnauthorized?.call();
   }
 
   Future<NanoHttpResponse<dynamic>?> _renewAndResend(
@@ -154,7 +165,7 @@ class NanoAuthInterceptor implements NanoHttpInterceptor {
         zoneValues: {_retryZoneKey: true},
       );
     }
-    _expireSession(repository);
+    _expireSession(repository, request);
     return null;
   }
 
