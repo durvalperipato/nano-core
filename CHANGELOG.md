@@ -27,6 +27,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **`NanoAuthInterceptor`**: Logs a warning, once, when no `NanoAuthRepository` is found, instead of silently sending requests without a token.
 - **`NanoApp` initial route**: An `initialRoute` or deep link whose parent paths have no route (e.g. `/home` without `/`) no longer leaves an error page under the first screen.
 - **`NanoLogger.onError`**: Now runs in release builds. It depended on `enabled`, which defaults to `kDebugMode` and now controls only the console output.
+- **`NanoPaginator.nextPage` & `NanoPaginationBar`**: "Next" replaces the current items, like "Previous", instead of appending to them. `loadNextPage` still appends.
 
 ### Security
 - **Auth tokens**: Access and refresh tokens are credentials and belong in a storage encrypted at rest, apart from general preferences. Tokens left in the general storage by older versions should be deleted, not migrated, so users sign in again with fresh tokens.
