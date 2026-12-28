@@ -259,6 +259,12 @@ class _NanoScaffoldState<
     }
   }
 
+  /// The message of [key], or [fallback] when it is `null` or empty.
+  String _messageOf(NanoMessageKey? key, String? fallback) {
+    final message = key?.message(context) ?? '';
+    return message.trim().isNotEmpty ? message : fallback ?? '';
+  }
+
   void _onStateChanged() {
     final controller = widget.controller;
     if (controller == null) return;
@@ -274,8 +280,7 @@ class _NanoScaffoldState<
       if (widget.onCustomError != null) {
         widget.onCustomError!(typedKey);
       } else {
-        final message =
-            key?.message(context) ?? widget.defaultErrorMessage ?? '';
+        final message = _messageOf(key, widget.defaultErrorMessage);
         if (message.trim().isNotEmpty) {
           NanoToast.showError(context, message);
         }
@@ -285,8 +290,7 @@ class _NanoScaffoldState<
       if (widget.onCustomWarning != null) {
         widget.onCustomWarning!(typedKey);
       } else {
-        final message =
-            key?.message(context) ?? widget.defaultWarningMessage ?? '';
+        final message = _messageOf(key, widget.defaultWarningMessage);
         if (message.trim().isNotEmpty) {
           NanoToast.showWarning(context, message);
         }
