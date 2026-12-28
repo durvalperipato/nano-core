@@ -1,0 +1,25 @@
+test/src/app/nano_app_test.dart
+  s_5b71d8d11a0484::t_eea0959afce345 35-105
+CHANGELOG.md
+  s_5b71d8d11a0484::t_d57f940fee4970 28
+lib/src/app/nano_app.dart
+  s_5b71d8d11a0484::t_df3124298296bc 204
+lib/src/router/nano_router.dart
+  s_5b71d8d11a0484::t_9556d88c18a960 4,106-143,156-159
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "8f9ee2e5379e6388012420c62a7d77bd987b1605",
+  "prompts": {},
+  "sessions": {
+    "s_5b71d8d11a0484": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "d936cd7e-459f-41ba-860a-b501b455b9f0",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "DURVAL <durvalperipatoneto@gmail.com>"
+    }
+  }
+}
