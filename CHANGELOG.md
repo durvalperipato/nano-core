@@ -17,6 +17,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Deprecated
 - **`NanoAuthRepository` general storage fallback**: Saving tokens in the general `NanoStorage` resolved from `GetIt` now logs a warning. Inject a storage encrypted at rest via the constructor (`super.storage`) and delete the old token keys from the general storage. The fallback will be removed in 2.0.0.
+- **`NanoEnvironment.getString`, `getBool`, `getInt` & `getDouble`**: Never saw `--dart-define` values in compiled apps: native apps always got `defaultValue` and web apps threw an `UnsupportedError`. Dart only provides these values to `const` expressions, so use `const String.fromEnvironment(...)` and its `bool` and `int` versions. The four methods will be removed in 2.0.0.
 
 ### Fixed
 - **`NanoCommand`**: Always transitions to the error state before invoking `onError`; previously, providing `onError` kept the command out of the error state.
