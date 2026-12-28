@@ -128,6 +128,16 @@ abstract class NanoRepository<Entity extends NanoEntity<Id>, Id> {
     );
   }
 
+  /// Runs [request] and leaves a breadcrumb if it fails.
+  Future<T> _logged<T>(String action, Future<T> Function() request) async {
+    try {
+      return await request();
+    } catch (e) {
+      _logFailure(action, e);
+      rethrow;
+    }
+  }
+
   T _safeParse<T>(T Function() parse, {required String action}) {
     try {
       return parse();
@@ -303,11 +313,14 @@ abstract class NanoRepository<Entity extends NanoEntity<Id>, Id> {
         'Cannot create entity without a NanoWriteAdapter or NanoAdapter',
       );
     }
-    final response = await client.post<Map<String, dynamic>>(
-      path,
-      data: encoder.toMap(entity),
-      queryParameters: queryParameters,
-      headers: headers,
+    final response = await _logged(
+      'create',
+      () => client.post<Map<String, dynamic>>(
+        path,
+        data: encoder.toMap(entity),
+        queryParameters: queryParameters,
+        headers: headers,
+      ),
     );
 
     invalidateCache();
@@ -340,11 +353,14 @@ abstract class NanoRepository<Entity extends NanoEntity<Id>, Id> {
         'Cannot update entity without a NanoWriteAdapter or NanoAdapter',
       );
     }
-    final response = await client.put<Map<String, dynamic>>(
-      path,
-      data: encoder.toMap(entity),
-      queryParameters: queryParameters,
-      headers: headers,
+    final response = await _logged(
+      'update',
+      () => client.put<Map<String, dynamic>>(
+        path,
+        data: encoder.toMap(entity),
+        queryParameters: queryParameters,
+        headers: headers,
+      ),
     );
 
     invalidateCache();
@@ -368,10 +384,13 @@ abstract class NanoRepository<Entity extends NanoEntity<Id>, Id> {
     Map<String, String>? headers,
   }) async {
     final path = endpointDelete(id);
-    final response = await client.delete<dynamic>(
-      path,
-      queryParameters: queryParameters,
-      headers: headers,
+    final response = await _logged(
+      'delete',
+      () => client.delete<dynamic>(
+        path,
+        queryParameters: queryParameters,
+        headers: headers,
+      ),
     );
 
     if (response.isSuccess) {

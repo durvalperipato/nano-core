@@ -30,6 +30,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **`NanoPaginator.nextPage` & `NanoPaginationBar`**: "Next" replaces the current items, like "Previous", instead of appending to them. `loadNextPage` still appends.
 - **`NanoInjections.initScope`**: When an async `binds` fails, throws its error and drops the scope instead of waiting forever.
 - **`NanoScaffold`**: A message key that produces an empty text now shows `defaultErrorMessage` or `defaultWarningMessage`, as documented.
+- **`NanoRepository` telemetry**: Failed `create`, `update` and `delete` requests now leave a breadcrumb, like `getAll` and `getById`.
 
 ### Security
 - **Auth tokens**: Access and refresh tokens are credentials and belong in a storage encrypted at rest, apart from general preferences. Tokens left in the general storage by older versions should be deleted, not migrated, so users sign in again with fresh tokens.

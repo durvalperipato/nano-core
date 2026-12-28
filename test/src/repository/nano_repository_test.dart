@@ -57,6 +57,51 @@ class RecordingHttpClient implements NanoHttpClient {
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 
+/// Client whose requests always fail.
+class FailingHttpClient implements NanoHttpClient {
+  static const _error = NanoHttpError(
+    message: 'statement of 123.456.789-00',
+    statusCode: 500,
+  );
+
+  @override
+  Future<NanoHttpResponse<T>> post<T>(
+    String path, {
+    Object? data,
+    Map<String, dynamic>? queryParameters,
+    Map<String, String>? headers,
+  }) async => throw _error;
+
+  @override
+  Future<NanoHttpResponse<T>> put<T>(
+    String path, {
+    Object? data,
+    Map<String, dynamic>? queryParameters,
+    Map<String, String>? headers,
+  }) async => throw _error;
+
+  @override
+  Future<NanoHttpResponse<T>> delete<T>(
+    String path, {
+    Object? data,
+    Map<String, dynamic>? queryParameters,
+    Map<String, String>? headers,
+  }) async => throw _error;
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
+class BreadcrumbObserver implements NanoCrashObserver {
+  final List<String> logs = [];
+
+  @override
+  void log(String message) => logs.add(message);
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
 void main() {
   group('NanoRepository id in the endpoint path', () {
     const id = '../../users/me?x=1';
@@ -101,6 +146,31 @@ void main() {
         await repository.getById(ordinary);
         expect(client.paths.last, '/orders/$ordinary');
       }
+    });
+  });
+
+  group('NanoRepository failed writes', () {
+    tearDown(NanoTelemetry.reset);
+
+    test('leave a breadcrumb without the id or the server text', () async {
+      const id = '123.456.789-00';
+      final observer = BreadcrumbObserver();
+      NanoTelemetry.init(crashObservers: [observer]);
+      final repository = OrderRepository(client: FailingHttpClient());
+
+      for (final write in [
+        () => repository.create(const Order(id: id)),
+        () => repository.update(const Order(id: id)),
+        () => repository.delete(id),
+      ]) {
+        await expectLater(write(), throwsA(isA<NanoHttpError>()));
+      }
+
+      expect(observer.logs, [
+        for (final action in ['create', 'update', 'delete'])
+          'Repo [OrderRepository]: $action failed at /orders: '
+              'NanoHttpError(statusCode: 500)',
+      ]);
     });
   });
 }
