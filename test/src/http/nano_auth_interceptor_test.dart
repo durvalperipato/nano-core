@@ -85,6 +85,21 @@ class HttpRenewingAuthRepository extends RenewingAuthRepository {
   }
 }
 
+/// Repository that clears the session itself before renewing.
+class SelfClearingAuthRepository extends RenewingAuthRepository {
+  SelfClearingAuthRepository({
+    required super.client,
+    required super.storage,
+    super.renewResult,
+  });
+
+  @override
+  Future<bool> refreshSession() {
+    clearSession();
+    return super.refreshSession();
+  }
+}
+
 /// Client that runs the interceptor like a real driver and answers 401 to the
 /// first [unauthorizedResponses] requests.
 class FakeHttpClient extends NanoHttpClient {
@@ -596,6 +611,139 @@ void main() {
         expect(unauthorizedCount, 3);
       },
     );
+  });
+
+  group('NanoAuthInterceptor 401 from an ended session', () {
+    late FakeHttpClient client;
+    late int unauthorizedCount;
+
+    setUp(() {
+      client = FakeHttpClient();
+      unauthorizedCount = 0;
+    });
+
+    RenewingAuthRepository wire({
+      bool refreshOnUnauthorized = true,
+      RenewingAuthRepository? repository,
+    }) {
+      final wired =
+          repository ??
+          RenewingAuthRepository(client: client, storage: FakeStorage());
+      client.interceptor = NanoAuthInterceptor(
+        authRepository: wired,
+        refreshOnUnauthorized: refreshOnUnauthorized,
+        onUnauthorized: () => unauthorizedCount++,
+      );
+      return wired..saveToken('old-jwt');
+    }
+
+    /// Sends a request with the current session and returns its 401, which the
+    /// test delivers later through `onError`.
+    Future<NanoHttpError> sendSlowRequest() async => NanoHttpError(
+      message: 'Unauthorized',
+      statusCode: NanoHttpCode.unauthorized,
+      request: await client.interceptor.onRequest(
+        const NanoHttpRequest(method: 'POST', url: '/orders'),
+      ),
+    );
+
+    test('without renewal it keeps the session of the next login', () async {
+      final repository = wire(refreshOnUnauthorized: false);
+      final lateError = await sendSlowRequest();
+      await repository.logout();
+      repository.saveToken('next-user-jwt');
+
+      await client.interceptor.onError(lateError);
+
+      expect(repository.token, 'next-user-jwt');
+      expect(unauthorizedCount, 0);
+    });
+
+    test('with renewal it never resends with the next user token', () async {
+      final repository = wire();
+      final lateError = await sendSlowRequest();
+      await repository.logout();
+      repository.saveToken('next-user-jwt');
+
+      final recovery = await client.interceptor.onError(lateError);
+
+      expect(recovery, isNull);
+      expect(client.sent, isEmpty);
+      expect(repository.refreshCalls, 0);
+      expect(repository.token, 'next-user-jwt');
+      expect(unauthorizedCount, 0);
+    });
+
+    test('a late 401 of the same renewed session is still resent', () async {
+      wire();
+      final lateError = await sendSlowRequest();
+      client.unauthorizedResponses = 1;
+      await client.get<void>('/plans');
+
+      final recovery = await client.interceptor.onError(lateError);
+
+      expect(recovery?.statusCode, 200);
+      expect(client.sent.last.url, '/orders');
+      expect(client.sent.last.headers['Authorization'], 'Bearer new-jwt');
+      expect(unauthorizedCount, 0);
+    });
+
+    test('a logout during the renewal stays logged out', () async {
+      final repository = wire()..gate = Completer<void>();
+      client.unauthorizedResponses = 1;
+
+      final request = expectLater(
+        client.post<void>('/orders'),
+        throwsA(isA<NanoHttpError>()),
+      );
+      await pumpEventQueue();
+      await repository.logout();
+      repository.gate!.complete();
+      await request;
+
+      expect(repository.refreshCalls, 1);
+      expect(repository.isAuthenticated, isFalse);
+      expect(client.sent, hasLength(1));
+      expect(unauthorizedCount, 0);
+    });
+
+    test('a refreshSession that clears and fails calls back once', () async {
+      final repository = wire(
+        repository: SelfClearingAuthRepository(
+          client: client,
+          storage: FakeStorage(),
+          renewResult: false,
+        ),
+      );
+      client.unauthorizedResponses = 3;
+
+      await Future.wait([
+        for (final path in ['/subscriptions', '/plans', '/benefits'])
+          expectLater(client.get<void>(path), throwsA(isA<NanoHttpError>())),
+      ]);
+
+      expect(repository.isAuthenticated, isFalse);
+      expect(unauthorizedCount, 1);
+    });
+
+    test('a refreshSession that clears and renews resends', () async {
+      final repository = wire(
+        repository: SelfClearingAuthRepository(
+          client: client,
+          storage: FakeStorage(),
+        ),
+      );
+      client.unauthorizedResponses = 3;
+
+      final responses = await Future.wait([
+        for (final path in ['/subscriptions', '/plans', '/benefits'])
+          client.get<void>(path),
+      ]);
+
+      expect(responses.map((r) => r.statusCode), everyElement(200));
+      expect(repository.token, 'new-jwt');
+      expect(unauthorizedCount, 0);
+    });
   });
 
   group('NanoAuthInterceptor allowedHosts', () {

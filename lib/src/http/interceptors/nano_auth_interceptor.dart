@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'package:get_it/get_it.dart';
+import '../../repository/internal/nano_auth_session_counter.dart';
 import '../../repository/nano_auth_repository.dart';
 import '../nano_http_client.dart';
 import '../nano_http_code.dart';
@@ -88,7 +89,11 @@ class NanoAuthInterceptor implements NanoHttpInterceptor {
       if (request.url.contains(excluded)) return request;
     }
 
-    final sessionToken = _activeAuthRepository?.token;
+    final repository = _activeAuthRepository;
+    final sessionToken = repository?.token;
+    final session = repository == null || sessionToken == null
+        ? null
+        : NanoAuthSessionCounter.endedBy(repository);
     final token = tokenProvider != null ? await tokenProvider!() : sessionToken;
 
     if (token != null && token.isNotEmpty) {
@@ -98,7 +103,7 @@ class NanoAuthInterceptor implements NanoHttpInterceptor {
           : token;
       return request.copyWith(
         headers: updatedHeaders,
-        extra: {...request.extra, _hadSessionKey: sessionToken != null},
+        extra: {...request.extra, _sessionKey: session},
       );
     }
 
@@ -113,10 +118,12 @@ class NanoAuthInterceptor implements NanoHttpInterceptor {
   FutureOr<NanoHttpResponse<dynamic>?> onError(NanoHttpError error) {
     if (error.statusCode != NanoHttpCode.unauthorized) return null;
     // A 401 raised by the renewal itself must fail it, never wait for it.
-    if (Zone.current[_renewalZoneKey] == true) return null;
+    if (NanoAuthSessionCounter.isRenewing) return null;
     final repository = _activeAuthRepository;
     final request = error.request;
     if (request != null && !_isAllowedHost(request.url)) return null;
+    // That session is already over: nothing to renew, clear or report.
+    if (_sessionEnded(repository, request)) return null;
     final canRenew =
         refreshOnUnauthorized &&
         repository != null &&
@@ -125,14 +132,13 @@ class NanoAuthInterceptor implements NanoHttpInterceptor {
         Zone.current[_retryZoneKey] != true &&
         !excludePaths.any(request.url.contains);
     if (canRenew) return _renewAndResend(repository, request);
-    _expireSession(repository, request);
+    _expireSession(repository);
     return null;
   }
 
-  static const _hadSessionKey = 'nanoAuthHadSession';
+  static const _sessionKey = 'nanoAuthSession';
   static const _resendable = {'GET', 'POST', 'PUT', 'PATCH', 'DELETE'};
   static const Symbol _retryZoneKey = #nanoAuthRetry;
-  static const Symbol _renewalZoneKey = #nanoAuthRenewal;
   static final Expando<Future<bool>> _renewals = Expando('nano_auth_renewal');
 
   bool _isAllowedHost(String url) {
@@ -144,40 +150,47 @@ class NanoAuthInterceptor implements NanoHttpInterceptor {
     return isRelative || hosts.contains(uri.host);
   }
 
-  void _expireSession(
+  /// Whether the session [request] was sent with has ended since then.
+  bool _sessionEnded(
     NanoAuthRepository<dynamic>? repository,
     NanoHttpRequest? request,
   ) {
-    // The session this request was sent with is gone: the app already knows.
-    final alreadyExpired =
-        request?.extra[_hadSessionKey] == true && repository?.token == null;
+    final session = request?.extra[_sessionKey];
+    return repository != null &&
+        session != null &&
+        session != NanoAuthSessionCounter.endedBy(repository);
+  }
+
+  void _expireSession(NanoAuthRepository<dynamic>? repository) {
     repository?.clearSession();
-    if (!alreadyExpired) onUnauthorized?.call();
+    onUnauthorized?.call();
   }
 
   Future<NanoHttpResponse<dynamic>?> _renewAndResend(
     NanoAuthRepository<dynamic> repository,
     NanoHttpRequest request,
   ) async {
-    if (await _renewOnce(repository)) {
+    final renewed = await _renewOnce(repository);
+    if (_sessionEnded(repository, request)) {
+      // Signed out during the renewal: drop the token it has just saved.
+      if (renewed) repository.clearSession();
+      return null;
+    }
+    if (renewed) {
       return runZoned(
         () => _resend(repository.client, request),
         zoneValues: {_retryZoneKey: true},
       );
     }
-    _expireSession(repository, request);
+    _expireSession(repository);
     return null;
   }
 
   /// Shares one in-flight renewal among concurrent 401s.
   Future<bool> _renewOnce(NanoAuthRepository<dynamic> repository) =>
-      _renewals[repository] ??=
-          runZoned(
-                repository.refreshSession,
-                zoneValues: {_renewalZoneKey: true},
-              )
-              .catchError((Object _) => false)
-              .whenComplete(() => _renewals[repository] = null);
+      _renewals[repository] ??= NanoAuthSessionCounter.renew(repository)
+          .catchError((Object _) => false)
+          .whenComplete(() => _renewals[repository] = null);
 
   /// Sends [request] again without the old authorization header; [onRequest]
   /// adds the new token.

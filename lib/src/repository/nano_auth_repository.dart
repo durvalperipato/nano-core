@@ -5,6 +5,7 @@ import '../entity/nano_entity.dart';
 import '../http/nano_http_client.dart';
 import '../logger/nano_logger.dart';
 import '../storage/nano_storage.dart';
+import 'internal/nano_auth_session_counter.dart';
 
 /// An abstract repository for handling user authentication, session
 /// persistence, and token lifecycle management.
@@ -96,6 +97,7 @@ abstract class NanoAuthRepository<Session extends NanoEntity<dynamic>> {
   /// A cache passed straight to a repository (not registered in [GetIt])
   /// must be cleared by the app on logout.
   void clearSession() {
+    NanoAuthSessionCounter.end(this);
     storage?.delete(tokenStorageKey);
     storage?.delete(refreshTokenStorageKey);
     if (GetIt.I.isRegistered<NanoCache>()) GetIt.I<NanoCache>().clear();
