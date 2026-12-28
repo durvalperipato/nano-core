@@ -25,6 +25,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **`NanoAuthInterceptor.onUnauthorized`**: Concurrent 401s of the same session now call it once instead of once per request, with or without `refreshOnUnauthorized`. Requests still in flight after a manual logout no longer call it.
 - **`NanoHttpClient.addInterceptor`**: Now registers the interceptor. The base method did nothing, so clients that did not override it lost tokens and logs without any warning.
 - **`NanoAuthInterceptor`**: Logs a warning, once, when no `NanoAuthRepository` is found, instead of silently sending requests without a token.
+- **`NanoApp` initial route**: An `initialRoute` or deep link whose parent paths have no route (e.g. `/home` without `/`) no longer leaves an error page under the first screen.
 
 ### Security
 - **Auth tokens**: Access and refresh tokens are credentials and belong in a storage encrypted at rest, apart from general preferences. Tokens left in the general storage by older versions should be deleted, not migrated, so users sign in again with fresh tokens.

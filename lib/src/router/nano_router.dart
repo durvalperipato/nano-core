@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import 'internal/nano_guarded_page.dart';
+import 'internal/nano_route_match.dart';
 import 'internal/nano_route_matcher.dart';
 import 'internal/nano_route_settings.dart';
 import 'models/nano_paths.dart';
@@ -102,6 +103,44 @@ class NanoRouter {
     return '$cleanParent$_pathSeparator$cleanChild';
   }
 
+  /// Finds the route of [path]: exact matches first, then dynamic patterns.
+  NanoRouteMatch? _match(String path) {
+    final route = _routeMap[path];
+    if (route != null) {
+      return NanoRouteMatch(
+        route: route,
+        canonicalPath: path,
+        pathParameters: const {},
+      );
+    }
+    for (final matcher in _matchers) {
+      final match = matcher.match(path);
+      if (match != null) return match;
+    }
+    return null;
+  }
+
+  /// Generates the first pages like Flutter does (`/`, each parent path, then
+  /// [requested]), but skips parents without a route of their own: they would
+  /// leave an error page under the first screen.
+  List<Route<dynamic>> onGenerateInitialRoutes(String requested) {
+    final path = requested.split(RegExp('[?#]')).first;
+    final segments = path.split(_pathSeparator).where((s) => s.isNotEmpty);
+    final parents = [
+      if (path.startsWith(_pathSeparator))
+        for (var i = 0; i < segments.length; i++)
+          '$_pathSeparator${segments.take(i).join(_pathSeparator)}',
+    ];
+    return [
+      for (final parent in parents)
+        if (_match(parent) case NanoRouteMatch(
+          :final canonicalPath,
+        ) when !canonicalPath.contains('*'))
+          onGenerateRoute(RouteSettings(name: parent)),
+      onGenerateRoute(RouteSettings(name: requested)),
+    ];
+  }
+
   /// Generates Flutter [Route] from [RouteSettings].
   Route<dynamic> onGenerateRoute(RouteSettings settings) {
     final requested = settings.name ?? initialRoute;
@@ -114,23 +153,10 @@ class NanoRouter {
     // Resolve route name to path if applicable
     final path = _nameToPathMap[rawRequestedPath] ?? rawRequestedPath;
 
-    // Fast-path: check static exact match
-    NanoRouteBase? route = _routeMap[path];
-    String matchedCanonicalPath = path;
-    Map<String, String> pathParams = const <String, String>{};
-
-    // If exact match not found, evaluate dynamic route matchers
-    if (route == null) {
-      for (final matcher in _matchers) {
-        final match = matcher.match(path);
-        if (match != null) {
-          route = match.route;
-          matchedCanonicalPath = match.canonicalPath;
-          pathParams = match.pathParameters;
-          break;
-        }
-      }
-    }
+    final match = _match(path);
+    final route = match?.route;
+    final matchedCanonicalPath = match?.canonicalPath ?? path;
+    final pathParams = match?.pathParameters ?? const <String, String>{};
 
     if (route == null) {
       return MaterialPageRoute<dynamic>(

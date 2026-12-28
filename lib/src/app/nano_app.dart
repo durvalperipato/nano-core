@@ -201,6 +201,7 @@ class NanoApp extends StatelessWidget {
         navigatorKey: NanoRouter.navigatorKey,
         initialRoute: effectiveRouter.initialRoute,
         onGenerateRoute: effectiveRouter.onGenerateRoute,
+        onGenerateInitialRoutes: effectiveRouter.onGenerateInitialRoutes,
         title: title,
         onGenerateTitle: onGenerateTitle,
         theme: theme,
