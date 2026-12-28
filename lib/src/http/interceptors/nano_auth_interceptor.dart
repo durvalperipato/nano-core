@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'package:get_it/get_it.dart';
+import '../../logger/nano_logger.dart';
 import '../../repository/internal/nano_auth_session_counter.dart';
 import '../../repository/nano_auth_repository.dart';
 import '../nano_http_client.dart';
@@ -90,6 +91,7 @@ class NanoAuthInterceptor implements NanoHttpInterceptor {
     }
 
     final repository = _activeAuthRepository;
+    if (repository == null && tokenProvider == null) _warnNoRepository();
     final sessionToken = repository?.token;
     final session = repository == null || sessionToken == null
         ? null
@@ -140,6 +142,20 @@ class NanoAuthInterceptor implements NanoHttpInterceptor {
   static const _resendable = {'GET', 'POST', 'PUT', 'PATCH', 'DELETE'};
   static const Symbol _retryZoneKey = #nanoAuthRetry;
   static final Expando<Future<bool>> _renewals = Expando('nano_auth_renewal');
+
+  static final Expando<bool> _warned = Expando('nano_auth_no_repository');
+
+  /// Every request goes out without a token in this case: say it once.
+  void _warnNoRepository() {
+    if (_warned[this] == true) return;
+    _warned[this] = true;
+    NanoLogger.warning(
+      'No NanoAuthRepository found: requests are sent without a token. Pass '
+      'authRepository or authRepositoryProvider to NanoAuthInterceptor, or '
+      'register the repository in GetIt as NanoAuthRepository<dynamic>.',
+      tag: 'NanoAuthInterceptor',
+    );
+  }
 
   bool _isAllowedHost(String url) {
     final hosts = allowedHosts;

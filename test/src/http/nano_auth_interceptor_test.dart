@@ -320,6 +320,23 @@ void main() {
 
       expect(cache.get<String>('/orders'), isNull);
     });
+
+    test('warns once when no repository is found', () async {
+      final warnings = <String>[];
+      NanoLogger.init(enabled: true, customPrinter: warnings.add);
+      addTearDown(NanoLogger.reset);
+      const interceptor = NanoAuthInterceptor(excludePaths: ['/login']);
+
+      await interceptor.onRequest(
+        const NanoHttpRequest(url: '/login', method: 'POST'),
+      );
+      expect(warnings, isEmpty);
+
+      for (final url in ['/orders', '/profile']) {
+        await interceptor.onRequest(NanoHttpRequest(url: url, method: 'GET'));
+      }
+      expect(warnings.single, contains('No NanoAuthRepository found'));
+    });
   });
 
   group('NanoAuthInterceptor refreshOnUnauthorized', () {
