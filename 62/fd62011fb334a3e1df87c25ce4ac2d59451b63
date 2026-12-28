@@ -1,0 +1,28 @@
+test/src/http/nano_auth_interceptor_test.dart
+  s_e42cf1ede29265::t_90ea52704a2738 88-102,616-747
+  s_e42cf1ede29265::t_69222738ffb517 748
+CHANGELOG.md
+  s_e42cf1ede29265::t_9be43c2bb1fabb 37
+lib/src/http/interceptors/nano_auth_interceptor.dart
+  s_e42cf1ede29265::t_e2bbe274c9ea36 3,92-96,106,121,125-126,135,139,153-154,158-164,166,173-179,185,191-193
+lib/src/repository/internal/nano_auth_session_counter.dart
+  s_e42cf1ede29265::t_ae71a938b63050 1-27
+lib/src/repository/nano_auth_repository.dart
+  s_e42cf1ede29265::t_6388ae593f08b3 8,100
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "62fd62011fb334a3e1df87c25ce4ac2d59451b63",
+  "prompts": {},
+  "sessions": {
+    "s_e42cf1ede29265": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "ec39f604-e50e-4fed-b7b2-e6baeb8a3b17",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "DURVAL <durvalperipatoneto@gmail.com>"
+    }
+  }
+}
