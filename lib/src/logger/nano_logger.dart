@@ -9,7 +9,8 @@ import 'nano_log_level.dart';
 /// Formats and outputs structured, color-coded, and tagged log records
 /// with support for method tracking, data payloads, and error hooks.
 abstract final class NanoLogger {
-  /// Global master switch for logging. Defaults to [kDebugMode].
+  /// Global switch for the console output. Defaults to [kDebugMode]. It does
+  /// not affect [onError].
   static bool enabled = kDebugMode;
 
   /// Active log filter determining which levels are emitted.
@@ -27,7 +28,8 @@ abstract final class NanoLogger {
   /// Optional custom printer callback overriding default console output.
   static void Function(String formattedMessage)? customPrinter;
 
-  /// Optional telemetry hook invoked whenever an error or warning is logged.
+  /// Optional telemetry hook invoked for every error or warning that passes
+  /// [filter], in release builds too, even when [enabled] is `false`.
   ///
   /// Useful for streaming exceptions to Sentry, Firebase Crashlytics,
   /// or Datadog.
@@ -37,7 +39,7 @@ abstract final class NanoLogger {
   ///
   /// - [filter]: Granular filter selecting which [NanoLogLevel] entries
   ///   are emitted.
-  /// - [enabled]: Master switch to enable or disable all logs.
+  /// - [enabled]: Switch to enable or disable the console output.
   ///   Defaults to [kDebugMode].
   /// - [showTimestamp]: Whether to append timestamp to console outputs.
   /// - [showColors]: Whether to render ANSI colors in terminal outputs.
@@ -220,12 +222,13 @@ abstract final class NanoLogger {
   }
 
   static void _log(NanoLogEntry entry) {
-    if (!enabled || !filter.shouldLog(entry.level)) return;
+    if (!filter.shouldLog(entry.level)) return;
 
     if (entry.level == NanoLogLevel.error ||
         entry.level == NanoLogLevel.warning) {
       onError?.call(entry);
     }
+    if (!enabled) return;
 
     final formatted = format(entry);
 
