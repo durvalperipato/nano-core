@@ -31,6 +31,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **`NanoInjections.initScope`**: When an async `binds` fails, throws its error and drops the scope instead of waiting forever.
 - **`NanoScaffold`**: A message key that produces an empty text now shows `defaultErrorMessage` or `defaultWarningMessage`, as documented.
 - **`NanoRepository` telemetry**: Failed `create`, `update` and `delete` requests now leave a breadcrumb, like `getAll` and `getById`.
+- **`NanoDataStrategy.raw`**: Reads the pagination headers (`x-total-count`, `x-page`, `x-total-pages`) from clients that give a list of values, such as Dio's `headers.map`, instead of dropping the total and the page numbers.
 
 ### Security
 - **Auth tokens**: Access and refresh tokens are credentials and belong in a storage encrypted at rest, apart from general preferences. Tokens left in the general storage by older versions should be deleted, not migrated, so users sign in again with fresh tokens.
