@@ -16,22 +16,19 @@ abstract class NanoInjections {
 
   /// Initializes the dependency injection scope and waits for all async
   /// singletons to become ready.
+  ///
+  /// If [binds] fails, drops the scope, so it can be tried again, and throws
+  /// the original error.
   Future<void> initScope() async {
-    if (!GetIt.I.hasScope(scope)) {
-      final completer = Completer<void>();
-      GetIt.I.pushNewScope(
-        scopeName: scope,
-        init: (i) {
-          final result = binds(i);
-          if (result is Future) {
-            result.then((_) => completer.complete());
-          } else {
-            completer.complete();
-          }
-        },
-      );
-      await completer.future;
+    if (GetIt.I.hasScope(scope)) return;
+    FutureOr<void> binding;
+    GetIt.I.pushNewScope(scopeName: scope, init: (i) => binding = binds(i));
+    try {
+      await binding;
       await GetIt.I.allReady();
+    } catch (_) {
+      if (GetIt.I.hasScope(scope)) await GetIt.I.dropScope(scope);
+      rethrow;
     }
   }
 
