@@ -76,9 +76,9 @@ A lightweight reactive architecture framework and design system toolkit for Flut
   - `NanoRedirectRoute`: Declarative URL aliases and fallbacks.
 - 🐚 **Persistent Multi-Tab Shell ([`NanoShellRoute`](#5-persistent-multi-tab-navigation-nanoshellroute--nanoshellscaffold))**:
   - `NanoShellScaffold`: Multi-tab layout with keep-alive tabs, drawers, and persistent FABs.
-  - `NanoShellTab`: Independent tab navigation stack.
+  - `NanoShellTab`: Primary tab (enum value and builder) kept alive by the shell.
   - `NanoShellSubView`: Modal-like contextual overlays without unmounting tabs.
-- ⚡ [**Reactive Navigation Events**](#19-reactive-navigation-nanonavigationevent--nanonavigationmode): Decoupled one-shot transitions via `controller.emitNavigation()` with automated `NanoScaffold` resolution and interceptors.
+- ⚡ [**Reactive Navigation Events**](#22-reactive-navigation-nanonavigationevent--nanonavigationmode): Decoupled one-shot transitions via `controller.emitNavigation()` with automated `NanoScaffold` resolution and interceptors.
 - 🔭 [**NanoRouteObserver**](#4-declarative-routing-with-nanorouter-observers--nanoapp): Granular navigation observer for analytics, Datadog, breadcrumbs, and route lifecycle telemetry.
 
 ---
@@ -87,11 +87,11 @@ A lightweight reactive architecture framework and design system toolkit for Flut
 
 - ⚡ [**NanoController & NanoState**](#2-view-state-controller--injections): Clean, reactive state management built on `ChangeNotifier` and `ListenableBuilder`.
 - 📊 [**NanoViewState**](#2-view-state-controller--injections): Base class for structured, immutable, and equatable view/page state models.
-- 🚀 **Reactive Page Scaffold & State Observers ([`NanoScaffold`](#6-universal-state-management-bloc-cubit-mobx-getx-signals))**:
+- 🚀 **Reactive Page Scaffold & State Observers ([`NanoScaffold`](#11-universal-state-management-bloc-cubit-mobx-getx-signals))**:
   - `NanoScaffold`: Page layout supporting headers, mobile AppBars, drawers, footers, customizable FAB positioning, loading overlays, and toasts.
   - `NanoStateObservable`: Universal adapters for `NanoController`, BLoC, Cubit, MobX, and Signals.
-- 🛠️ [**NanoCommand & NanoCommandBuilder**](#11-encapsulated-commands-nanocommand--nanocommandbuilder): Encapsulated async commands with automatic execution state tracking.
-- 💉 **Dependency Injection ([`NanoInjections`](#13-dependency-injection-nanoinjections-async-binds--nanodefaultinjections))**:
+- 🛠️ [**NanoCommand & NanoCommandBuilder**](#14-encapsulated-commands-nanocommand--nanocommandbuilder): Encapsulated async commands with automatic execution state tracking.
+- 💉 **Dependency Injection ([`NanoInjections`](#16-dependency-injection-nanoinjections-async-binds--nanodefaultinjections))**:
   - `NanoInjections`: Scoped `GetIt` lifecycle bindings (supports both sync and async binds).
   - `NanoDefaultInjections`: Global framework services bootstrap (`client`, `storage`, `cache`).
   - `NanoStatePage`: Auto-binds injections to page lifecycle.
@@ -102,14 +102,14 @@ A lightweight reactive architecture framework and design system toolkit for Flut
 
 - 🌐 **HTTP Client & Interceptors ([`NanoHttpClient`](#3-http-client-implementation-with-dio-optional))**:
   - Standardized generic contract for decoupled HTTP communication.
-  - `NanoAuthInterceptor`: Automatic JWT and token injection.
-  - `NanoHttpLogInterceptor`: Structured request/response console logging.
+  - `NanoAuthInterceptor`: Automatic token injection, opt-in renewal on 401, and host allowlist.
+  - `NanoHttpLogInterceptor`: Structured request/response console logging (bodies off by default, sensitive keys masked).
   - Helper extensions: `isSuccess`, `isClientError`, `isServerError`.
 - 📦 **Repositories & Query Adapters ([`NanoRepository`](#6-type-safe-search-query-adapters--pagination-with-nanopaginator))**:
   - `NanoRepository`: Automated generic CRUD repository layer.
   - `NanoSearchRepository`: Type-safe search query serialization.
-  - `NanoDataStrategy`: Pluggable response extractors (`raw`, `data`, `results`, `items`, `key`).
-- ⚡ [**NanoCache & Smart Caching**](#4-instantaneous-caching-0ms-latency--offline-fallback):
+  - `NanoDataStrategy`: Pluggable response extractors (`raw`, `data`, `results`, `items`, `key`, `custom`).
+- ⚡ [**NanoCache & Smart Caching**](#5-instantaneous-caching-0ms-latency--offline-fallback):
   - In-memory cache (`NanoMemoryCache`) with 0ms latency and TTL expiration.
   - Configurable policies: `cacheFirst`, `networkFirst`, `networkOnly`, `cacheOnly`.
   - Automatic cache invalidation on CRUD mutations.
@@ -122,10 +122,10 @@ A lightweight reactive architecture framework and design system toolkit for Flut
 
 ### 🛡️ Functional Safety & Reactive Forms
 
-- 🛡️ [**NanoResult (Functional Results)**](#6-type-safe-functional-results-with-nanoresult):
+- 🛡️ [**NanoResult (Functional Results)**](#7-type-safe-functional-results-with-nanoresult):
   - Sealed class hierarchy (`NanoSuccess`, `NanoFailure`) with compile-time exhaustiveness.
   - Functional combinators: `fold()`, `map()`, and safe async execution with `runAsync()`.
-- 📝 **Reactive Forms & Validation ([`NanoForm`](#7-reactive-forms-internationalized-validators--nanotextfield))**:
+- 📝 **Reactive Forms & Validation ([`NanoForm`](#8-reactive-forms-internationalized-validators--nanotextfield))**:
   - `NanoFormEntity` & `NanoFormState`: Strongly-typed form state models.
   - `NanoFormController`: Automated validation lifecycle, submit, and reset.
   - `NanoTextField`: Reactive text field with debouncing and error feedback.
@@ -135,19 +135,19 @@ A lightweight reactive architecture framework and design system toolkit for Flut
 
 ### 🎨 Design System & UI Components
 
-- 📱 **Responsive Layout & Context Namespaces ([`NanoResponsiveLayout`](#15-responsive-layout--context-namespaces-nanoresponsivelayout-contextscreen--contexttheme))**:
+- 📱 **Responsive Layout & Context Namespaces ([`NanoResponsiveLayout`](#18-responsive-layout--context-namespaces-nanoresponsivelayout-contextscreen--contexttheme))**:
   - `NanoResponsiveLayout`: Adaptive tree branching (`mobile`, `desktop`, `tablet`).
   - `NanoResponsiveLayout.flex`: Dynamic axis switching (`Row` on desktop/tablet, `Column` on mobile) configured via `NanoResponsiveFlexConfig` with cascading viewport overrides (`config`, `mobileConfig`, `tabletConfig`, `desktopConfig`).
   - `context.screen.*`: Viewport queries (`isMobile`, `isTablet`, `isDesktop`, `width`, `height`, `size`, `deviceType`) with `MediaQuery.sizeOf(context)` and 1-line `responsive<T>()`.
   - `context.theme.*`: Fast-path theme metrics (`data`, `colors`, `text`, `isDark`, `isLight`).
-- ✨ **Skeleton & Shimmer Loading ([`NanoSkeleton`](#14-native-skeleton-loading--wave-shimmer-nanoskeleton--nanoshimmer) & [`NanoShimmer`](#14-native-skeleton-loading--wave-shimmer-nanoskeleton--nanoshimmer))**:
+- ✨ **Skeleton & Shimmer Loading ([`NanoSkeleton`](#17-native-skeleton-loading--wave-shimmer-nanoskeleton--nanoshimmer) & [`NanoShimmer`](#17-native-skeleton-loading--wave-shimmer-nanoskeleton--nanoshimmer))**:
   - `NanoShimmer`: 100% native wave gradient animation with directional flow (`ltr`, `rtl`, `ttb`, `btt`).
   - Layout Presets: `NanoSkeleton.list()`, `NanoSkeleton.card()`, `NanoSkeleton.grid()`.
   - Geometric Primitives: `NanoSkeleton.box()`, `NanoSkeleton.circle()`, `NanoSkeleton.text()`.
   - Ghost Masking: `NanoSkeleton.mask(loading: child:)` silhouettes.
 - 📄 **Pagination UI Widgets ([`NanoPaginatedListView`](#4-automatic-infinite-scroll-mobile-or-page-navigation-bar-web) & [`NanoPaginationBar`](#4-automatic-infinite-scroll-mobile-or-page-navigation-bar-web))**:
   - `NanoPaginatedListView`: Infinite scrolling with automatic skeleton loading.
-  - `NanoPaginationBar`: Numeric page selector for Web and Desktop viewports.
+  - `NanoPaginationBar`: Previous/next bar with page label and page size selector for Web and Desktop viewports.
 - 🧩 **Feedback & Attribution Widgets**:
   - `NanoLoadingOverlay`: Blocking modal loading spinner overlay.
   - `NanoToast`: Notification toasts (`success`, `warning`, `error`).
@@ -157,21 +157,21 @@ A lightweight reactive architecture framework and design system toolkit for Flut
 
 ### 🔐 Authentication, Biometrics, OAuth 2.0 & Security
 
-- 🛡️ [**NanoBiometrics & Biometric Route Guards**](#16-cross-platform-biometric-authentication-nanobiometrics--nanobiometricprotectedroute): Zero-dependency cross-platform biometric contract (`isAvailable()`, `getAvailableTypes()`, `authenticate()`) with `NanoBiometricOptions`, `NanoBiometricType`, and declarative route gating (`NanoBiometricProtectedRoute`).
-- 🔐 [**NanoOAuth & NanoPkce**](#7-modern-oauth-20--pkce-nanooauth--nanopkce): Zero-dependency OAuth 2.0 PKCE toolkit (RFC 7636) with built-in pure-Dart SHA-256 for secure authorization URLs, code challenge generation, token exchange payloads, and anti-CSRF callback parsing.
-- 🔑 [**NanoAuthRepository**](#6-authentication--session-repository-nanoauthrepository): Pure token and session lifecycle management with symmetrical storage keys, automatic token storage, and session contracts.
+- 🛡️ [**NanoBiometrics & Biometric Route Guards**](#19-cross-platform-biometric-authentication-nanobiometrics--nanobiometricprotectedroute): Zero-dependency cross-platform biometric contract (`isAvailable()`, `getAvailableTypes()`, `authenticate()`) with `NanoBiometricOptions`, `NanoBiometricType`, and declarative route gating (`NanoBiometricProtectedRoute`).
+- 🔐 [**NanoOAuth & NanoPkce**](#8-modern-oauth-20--pkce-nanooauth--nanopkce): Zero-dependency OAuth 2.0 PKCE toolkit (RFC 7636) with built-in pure-Dart SHA-256 for secure authorization URLs, code challenge generation, token exchange payloads, and anti-CSRF callback parsing.
+- 🔑 [**NanoAuthRepository**](#7-authentication--session-repository-nanoauthrepository): Pure token and session lifecycle management with symmetrical storage keys, automatic token storage, and session contracts.
 
 ---
 
 ### 🪵 Observability, Diagnostics & Utilities
 
-- 📅 [**NanoDateTimeExtension**](#17-universal-date--timestamp-utilities-nanodatetimeextension): Zero-dependency extension on `DateTime` providing universal Unix timestamps (`timestampSeconds`, `timestampMillis`), calendar day boundaries (`startOfDay`, `endOfDay`), and query predicates (`isToday`, `isSameDay`, `isBetween`).
-- 🧩 [**Safe Collections & String Parsing**](#18-safe-collections--string-parsing-nanoiterableextension--nanostringextension): Zero-dependency extensions on `Iterable` (`firstWhereOrNull`), `Iterable<Enum>` (`byNameOrNull`), and `String?` (`toDateTimeOrNull`) for crash-free lookups and resilient ISO-8601 parsing.
-- 📡 [**NanoTelemetry & Observers**](#9-telemetry--observability-nanotelemetry-nanoanalyticsobserver--nanocrashobserver): 100% decoupled telemetry architecture multiplexing analytics, anti-cardinality screen tracking, breadcrumbs, and error reporting to Firebase, Sentry, Datadog, or Mixpanel.
-- 🪵 [**NanoLogger & NanoLogFilter**](#8-structured-logging-with-nanologger--nanologfilter): Granular structured console logger with ANSI styling, execution tracing, and category filtering (`NanoLogFilter`).
-- 🌐 [**NanoConnectivity**](#10-reactive-connectivity--offline-handling): Reactive cross-platform network monitor with seamless `NanoScaffold(connectivityBuilder:)` integration.
-- ⏱️ [**NanoDebouncer**](#9-debounced-search-inputs): Flexible async execution delay for search inputs, autocomplete, and live filters with native `NanoTextField(debounceDuration:)` support.
-- 🖥️ [**NanoDeviceType & NanoEnvironment**](#8-environment--build-modes-nanoenvironment--nanoenv): Real-time environment inspect, `--dart-define` parsers, and responsive viewport width detection.
+- 📅 [**NanoDateTimeExtension**](#20-universal-date--timestamp-utilities-nanodatetimeextension): Zero-dependency extension on `DateTime` providing universal Unix timestamps (`timestampSeconds`, `timestampMillis`), calendar day boundaries (`startOfDay`, `endOfDay`), and query predicates (`isToday`, `isSameDay`, `isBetween`).
+- 🧩 [**Safe Collections & String Parsing**](#21-safe-collections--string-parsing-nanoiterableextension--nanostringextension): Zero-dependency extensions on `Iterable` (`firstWhereOrNull`), `Iterable<Enum>` (`byNameOrNull`), and `String?` (`toDateTimeOrNull`) for crash-free lookups and resilient ISO-8601 parsing.
+- 📡 [**NanoTelemetry & Observers**](#10-telemetry--observability-nanotelemetry-nanoanalyticsobserver--nanocrashobserver): 100% decoupled telemetry architecture multiplexing analytics, anti-cardinality screen tracking, breadcrumbs, and error reporting to Firebase, Sentry, Datadog, or Mixpanel.
+- 🪵 [**NanoLogger & NanoLogFilter**](#9-structured-logging-with-nanologger--nanologfilter): Granular structured console logger with ANSI styling, execution tracing, and category filtering (`NanoLogFilter`).
+- 🌐 [**NanoConnectivity**](#13-reactive-connectivity--offline-handling): Reactive connectivity state, fed by the source your app chooses, with seamless `NanoScaffold(connectivityBuilder:)` integration.
+- ⏱️ [**NanoDebouncer**](#12-debounced-search-inputs): Flexible async execution delay for search inputs, autocomplete, and live filters with native `NanoTextField(debounceDuration:)` support.
+- 🖥️ [**NanoDeviceType & NanoEnvironment**](#9-environment--build-modes-nanoenvironment--nanoenv): Build mode detection, `ENV` name from `--dart-define`, and responsive viewport width detection.
 
 
 ## Getting Started
@@ -183,7 +183,10 @@ dependencies:
   flutter:
     sdk: flutter
   nano_core: ^1.2.0
+  material_ui: ^1.11.0
 ```
+
+`nano_core` widgets use [`material_ui`](https://pub.dev/packages/material_ui), so import it instead of the deprecated `package:flutter/material.dart`: a `ThemeData` from the old library does not fit `NanoApp`.
 
 ## Quick Example
 
@@ -196,7 +199,7 @@ class User extends NanoEntity<String> {
   const User({required super.id, required this.name});
 }
 
-class UserAdapter implements NanoAdapter<User> {
+class UserAdapter extends NanoAdapter<User> {
   const UserAdapter();
 
   @override
@@ -254,8 +257,7 @@ class UserSearchRepository
 
 ### 2. View State, Controller & Injections
 ```dart
-import 'package:flutter/material.dart';
-import 'package:get_it/get_it.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:nano_core/nano_core.dart';
 
 // 1. Structured View State
@@ -286,8 +288,8 @@ class MyController extends NanoController<UsersState> {
   Future<void> loadUsers() async {
     await execute(
       () => repository.getAll(),
-      onSuccess: (users) => emitLoaded(UsersState(users: users)),
-      // onError: (error) => emitError(key: 'custom_error'), // Optional custom error handler
+      onSuccess: (result) => emitLoaded(UsersState(users: result.items)),
+      // onError: (error) => emitError(key: ...), // Optional: your own NanoMessageKey
     );
   }
 
@@ -295,8 +297,8 @@ class MyController extends NanoController<UsersState> {
   Future<void> loadUsersManual() async {
     emitLoading();
     try {
-      final users = await repository.getAll();
-      emitLoaded(UsersState(users: users));
+      final result = await repository.getAll();
+      emitLoaded(UsersState(users: result.items));
     } catch (_) {
       emitError();
     }
@@ -314,13 +316,10 @@ class UsersInjections extends NanoInjections {
 
   @override
   void binds(GetIt i) {
-    // 1. Initialize default core framework services:
-    NanoDefaultInjections.init(i, client: DioHttpClient(Dio()));
-
-    // 2. Register repository (client is automatically injected via GetIt!):
+    // 1. Register repository (its client comes from GetIt, registered at app startup):
     i.registerLazySingleton<UserRepository>(() => UserRepository());
 
-    // 3. Register page controller:
+    // 2. Register page controller:
     i.registerFactory<MyController>(
       () => MyController(repository: i<UserRepository>()),
     );
@@ -377,27 +376,16 @@ import 'package:dio/dio.dart';
 import 'package:nano_core/nano_core.dart';
 
 class DioHttpClient extends NanoHttpClient {
-  final Dio _dio;
-
   DioHttpClient(this._dio, {super.interceptors});
+
+  final Dio _dio;
 
   @override
   Future<NanoHttpResponse<T>> get<T>(
     String path, {
     Map<String, dynamic>? queryParameters,
     Map<String, String>? headers,
-  }) async {
-    final response = await _dio.get<T>(
-      path,
-      queryParameters: queryParameters,
-      options: Options(headers: headers),
-    );
-    return NanoHttpResponse<T>(
-      data: response.data,
-      statusCode: response.statusCode,
-      statusMessage: response.statusMessage,
-    );
-  }
+  }) => _send<T>('GET', path, null, queryParameters, headers);
 
   @override
   Future<NanoHttpResponse<T>> post<T>(
@@ -405,19 +393,7 @@ class DioHttpClient extends NanoHttpClient {
     Object? data,
     Map<String, dynamic>? queryParameters,
     Map<String, String>? headers,
-  }) async {
-    final response = await _dio.post<T>(
-      path,
-      data: data,
-      queryParameters: queryParameters,
-      options: Options(headers: headers),
-    );
-    return NanoHttpResponse<T>(
-      data: response.data,
-      statusCode: response.statusCode,
-      statusMessage: response.statusMessage,
-    );
-  }
+  }) => _send<T>('POST', path, data, queryParameters, headers);
 
   @override
   Future<NanoHttpResponse<T>> put<T>(
@@ -425,19 +401,7 @@ class DioHttpClient extends NanoHttpClient {
     Object? data,
     Map<String, dynamic>? queryParameters,
     Map<String, String>? headers,
-  }) async {
-    final response = await _dio.put<T>(
-      path,
-      data: data,
-      queryParameters: queryParameters,
-      options: Options(headers: headers),
-    );
-    return NanoHttpResponse<T>(
-      data: response.data,
-      statusCode: response.statusCode,
-      statusMessage: response.statusMessage,
-    );
-  }
+  }) => _send<T>('PUT', path, data, queryParameters, headers);
 
   @override
   Future<NanoHttpResponse<T>> delete<T>(
@@ -445,19 +409,7 @@ class DioHttpClient extends NanoHttpClient {
     Object? data,
     Map<String, dynamic>? queryParameters,
     Map<String, String>? headers,
-  }) async {
-    final response = await _dio.delete<T>(
-      path,
-      data: data,
-      queryParameters: queryParameters,
-      options: Options(headers: headers),
-    );
-    return NanoHttpResponse<T>(
-      data: response.data,
-      statusCode: response.statusCode,
-      statusMessage: response.statusMessage,
-    );
-  }
+  }) => _send<T>('DELETE', path, data, queryParameters, headers);
 
   @override
   Future<NanoHttpResponse<T>> patch<T>(
@@ -465,19 +417,58 @@ class DioHttpClient extends NanoHttpClient {
     Object? data,
     Map<String, dynamic>? queryParameters,
     Map<String, String>? headers,
-  }) async {
-    final response = await _dio.patch<T>(
-      path,
-      data: data,
-      queryParameters: queryParameters,
-      options: Options(headers: headers),
-    );
-    return NanoHttpResponse<T>(
-      data: response.data,
-      statusCode: response.statusCode,
-      statusMessage: response.statusMessage,
-    );
-  }
+  }) => _send<T>('PATCH', path, data, queryParameters, headers);
+
+  Future<NanoHttpResponse<T>> _send<T>(
+    String method,
+    String path,
+    Object? data,
+    Map<String, dynamic>? queryParameters,
+    Map<String, String>? headers,
+  ) => runInterceptors<T>(
+    // Required: adds the token, writes the logs and recovers from a 401.
+    NanoHttpRequest(
+      method: method,
+      url: path,
+      headers: {...?headers},
+      queryParameters: {...?queryParameters},
+      body: data,
+    ),
+    (request) async {
+      try {
+        final result = await _dio.request<T>(
+          request.url,
+          data: request.body,
+          queryParameters: request.queryParameters,
+          options: Options(method: request.method, headers: request.headers),
+        );
+        return _toNano<T>(result, result.data);
+      } on DioException catch (e, stackTrace) {
+        final result = e.response;
+        throw NanoHttpError(
+          message: e.message ?? 'HTTP request failed',
+          statusCode: result?.statusCode,
+          request: request,
+          response: result == null
+              ? null
+              : _toNano<dynamic>(result, result.data),
+          error: e.error ?? e,
+          stackTrace: stackTrace,
+        );
+      }
+    },
+  );
+
+  NanoHttpResponse<T> _toNano<T>(Response<dynamic> result, T? data) =>
+      NanoHttpResponse<T>(
+        data: data,
+        statusCode: result.statusCode,
+        statusMessage: result.statusMessage,
+        headers: {
+          for (final MapEntry(:key, :value) in result.headers.map.entries)
+            key: value.join(', '),
+        },
+      );
 }
 ```
 
@@ -487,7 +478,7 @@ Register it with interceptors at app startup with `GetIt` / `NanoInjections`:
 void main() {
   final client = DioHttpClient(Dio(BaseOptions(baseUrl: 'https://api.example.com')));
   
-  // Add traffic logging or custom authentication interceptors:
+  // Bodies are not logged by default (logBody: false); passwords and tokens are masked:
   client.addInterceptor(const NanoHttpLogInterceptor());
   
   GetIt.I.registerLazySingleton<NanoHttpClient>(() => client);
@@ -500,14 +491,16 @@ void main() {
 Define all application routes and analytics observers in a single declarative router file:
 
 ```dart
+import 'package:flutter/foundation.dart';
 import 'package:nano_core/nano_core.dart';
 
 final appRouter = NanoRouter(
   initialRoute: '/', // Optional: defaults to '/'
   observers: [
-    // 🔭 Track screens automatically with Firebase Analytics / Datadog:
+    // 🔭 Sends screen views to your NanoTelemetry observers as route templates:
     NanoRouteObserver(
       trackArguments: false, // Arguments may hold personal data
+      // from and to are the requested URLs, ids and query included: keep them out of analytics.
       onRouteChange: (from, to, args) {
         debugPrint('Navigated from: $from -> to: $to');
       },
@@ -532,11 +525,18 @@ final appRouter = NanoRouter(
       },
     ),
 
-    // Strongly-typed details route (automatically extracts :id from path if arguments omitted):
+    // Strongly-typed details route (extracts :id from the path if arguments are omitted;
+    // use NanoRoute when you need the query string):
     NanoDetailsRoute<String>(
       name: 'product_detail',
       path: '/products/:id',
       builder: (context, productId) => ProductDetailPage(productId: productId),
+    ),
+
+    NanoRoute(
+      name: 'login',
+      path: '/login',
+      builder: (context, args) => const LoginPage(),
     ),
 
     // Protected area with route guard wrapping admin routes:
@@ -602,9 +602,12 @@ context.toReplacementNamed('login');
 context.back();
 ```
 
+> [!IMPORTANT]
+> Path and query values come from the URL, which any app or website can open: treat them as untrusted input. `args.get<T>()` also reads them. For a value that must come only from inside the app, use `args.as<T>()`, which never looks at the URL.
+
 ### 5. Persistent Multi-Tab Navigation (NanoShellRoute & NanoShellScaffold)
 
-Zero-dependency persistent shell scaffold managing multi-tab apps with state preservation (`maintainState`), contextual sub-views (e.g. notifications/search overlays), dynamic floating action bars, and system back gesture interception (`enablePopScope`).
+Zero-dependency persistent shell scaffold managing multi-tab apps with preserved tab state (every tab is built when the shell opens), contextual sub-views (e.g. notifications/search overlays), dynamic floating action bars, and system back gesture interception (`enablePopScope`).
 
 `nano_core` gives you the flexibility to choose between two elegant approaches:
 
@@ -835,13 +838,23 @@ late final paginator = NanoPaginator<User>(
   fetcher: (pagination) => userRepository.getAll(pagination: pagination),
 );
 
+// The first page is not loaded automatically:
+@override
+Future<void> init(String? id) => paginator.loadFirstPage();
+
+@override
+void dispose() {
+  paginator.dispose();
+  super.dispose();
+}
+
 // Option A: Mobile Infinite Scroll:
 NanoPaginatedListView<User>(
   paginator: controller.paginator,
   itemBuilder: (context, user, index) => ListTile(title: Text(user.name)),
 );
 
-// Option B: Web / Desktop Navigation Bar:
+// Option B: Web / Desktop Navigation Bar (shows one page at a time):
 NanoPaginationBar(
   paginator: controller.paginator,
   showPageSizeSelector: true,
@@ -849,7 +862,7 @@ NanoPaginationBar(
 );
 ```
 
-#### 4. Instantaneous Caching (0ms latency & Offline fallback)
+#### 5. Instantaneous Caching (0ms latency & Offline fallback)
 Works seamlessly across **Web, iOS, Android, macOS, Windows, and Linux**:
 
 ```dart
@@ -867,13 +880,13 @@ final users = await userRepository.getAll(cachePolicy: NanoCachePolicy.cacheFirs
 final freshUsers = await userRepository.getAll(cachePolicy: NanoCachePolicy.networkOnly);
 ```
 
-#### 5. Customizing Specific Endpoints (Overrides)
+#### 6. Customizing Specific Endpoints (Overrides)
 
 By default, `NanoRepository` constructs standard REST paths (`$endpoint`, `$endpoint/$id`, `$endpoint/${entity.id}`). You can selectively override individual operation endpoints without repeating the base URL:
 
 ```dart
 class UserRepository extends NanoRepository<User, String> {
-  UserRepository([super.client])
+  UserRepository({super.client})
       : super(
           endpoint: '/users',
           adapter: const UserAdapter(),
@@ -894,7 +907,7 @@ class UserRepository extends NanoRepository<User, String> {
 }
 ```
 
-#### 6. Authentication & Session Repository (NanoAuthRepository)
+#### 7. Authentication & Session Repository (NanoAuthRepository)
 
 Standardized base repository for authentication, token persistence via `NanoStorage`, session lifecycle, and automatic `GetIt` client resolution. Tokens are credentials: pass a storage encrypted at rest via `super.storage`. Falling back to the general `NanoStorage` in `GetIt` is deprecated and will be removed in 2.0.0:
 
@@ -908,13 +921,13 @@ class AuthRepository extends NanoAuthRepository<UserSession> {
       data: {'email': email, 'password': password},
     );
     if (response.isSuccess && response.data != null) {
-      saveToken(response.data!['token']);
+      saveToken(response.data!['token'], refreshToken: response.data!['refresh_token']);
       return true;
     }
     return false;
   }
 
-  // Optional: override refreshSession to renew access tokens using refreshToken
+  // Optional: how to renew the access token. It never runs on its own: see NanoAuthInterceptor below.
   @override
   Future<bool> refreshSession() async {
     if (refreshToken == null) return false;
@@ -939,7 +952,29 @@ class AuthRepository extends NanoAuthRepository<UserSession> {
 }
 ```
 
-#### 7. Modern OAuth 2.0 & PKCE (NanoOAuth & NanoPkce)
+Connect the repository to your HTTP client with `NanoAuthInterceptor`, which adds the token to each request and handles 401 responses:
+
+```dart
+NanoAuthInterceptor(
+  // Or authRepositoryProvider: () => i<AuthRepository>(), when the client is created first:
+  authRepository: authRepository,
+  // Opt-in: a 401 calls refreshSession() once and sends the failed request again:
+  refreshOnUnauthorized: true,
+  // URLs containing these get no token and never trigger a renewal:
+  excludePaths: const ['/auth/login', '/auth/token'],
+  // Absolute URLs to any other host get no token (by default, every host does):
+  allowedHosts: const ['api.example.com'],
+  // Runs once per session ended by a 401:
+  onUnauthorized: () => NanoRouter.toAndRemoveUntilNamed('login'),
+)
+```
+
+- **Always pass the repository**: `const NanoAuthInterceptor()` only finds one registered as `NanoAuthRepository<dynamic>`. If you registered your own type (e.g. `AuthRepository`), requests go out without a token, and a warning is logged once.
+- **Session end**: a 401 clears the session, unless `refreshOnUnauthorized` renews it. With that option on, never call `refreshSession()` yourself.
+- **Cache**: `clearSession()` also empties the `NanoCache` registered in `GetIt`. Clear a cache passed straight to a repository yourself on logout.
+- **Storage**: `saveToken()` throws a `StateError` when there is no storage.
+
+#### 8. Modern OAuth 2.0 & PKCE (NanoOAuth & NanoPkce)
 
 Execute cryptographically secure OAuth 2.0 and OpenID Connect authorization flows (Discord, Google, Apple, GitHub, Auth0, Supabase) with built-in RFC 7636 PKCE, anti-CSRF state, and zero external dependencies:
 
@@ -947,7 +982,7 @@ Execute cryptographically secure OAuth 2.0 and OpenID Connect authorization flow
 // 1. Generate a secure PKCE challenge pair + CSRF state token:
 final pkce = NanoPkce.generate(
   method: NanoPkceMethod.s256,
-  includeNonce: true, // For OIDC ID Tokens (Apple, Google)
+  includeNonce: true, // OIDC (Apple, Google): must match the `nonce` claim of the ID token
 );
 
 // 2. Build the provider's authorization URI:
@@ -983,26 +1018,30 @@ final tokenResponse = await dio.post(
 );
 ```
 
-#### 8. Environment & Build Modes (NanoEnvironment / NanoEnv)
+`NanoPkce.generate` throws a `RangeError` for a `verifierEntropy` outside 32 to 96 bytes, or a `stateEntropy` or `nonceEntropy` below 16. In `buildAuthorizationUri`, `extraParameters` never replaces `state`, the PKCE challenge, or any other argument.
 
-Query compile-time environment flags, automatically detect development vs production releases, and read `--dart-define` variables:
+#### 9. Environment & Build Modes (NanoEnvironment / NanoEnv)
+
+Detect development vs production builds and read `--dart-define` variables:
 
 ```dart
 // Automatic compile-time environment detection:
 final isProduction = NanoEnvironment.isProduction; // true in release builds
 final isDevelopment = NanoEnvironment.isDevelopment; // true in debug/development builds
 
-// Read strongly-typed compile-time configuration:
-final apiUrl = NanoEnvironment.getString('API_URL', defaultValue: 'https://api.example.com');
-final customFlag = NanoEnvironment.getBool('FEATURE_ANALYTICS', defaultValue: true);
-final timeoutSec = NanoEnvironment.getInt('TIMEOUT_SECONDS', defaultValue: 30);
-final threshold = NanoEnvironment.getDouble('THRESHOLD', defaultValue: 1.5);
+// Environment name from --dart-define=ENV=staging:
+final envName = NanoEnv.currentEnvName; // NanoEnv is a short alias of NanoEnvironment
 
-// Concise alias:
-final sameFlag = NanoEnv.getBool('FEATURE_ANALYTICS');
+// Other --dart-define values need Dart's own const constructors:
+const apiUrl = String.fromEnvironment('API_URL', defaultValue: 'https://api.example.com');
+const analyticsEnabled = bool.fromEnvironment('FEATURE_ANALYTICS', defaultValue: true);
+const timeoutSec = int.fromEnvironment('TIMEOUT_SECONDS', defaultValue: 30);
 ```
 
-#### 8. Durable Storage vs Expiring Cache (NanoStorage & NanoCache)
+> [!WARNING]
+> `NanoEnvironment.getString`, `getBool`, `getInt` and `getDouble` are deprecated and will be removed in 2.0.0: they never see `--dart-define` values in compiled apps.
+
+#### 10. Durable Storage vs Expiring Cache (NanoStorage & NanoCache)
 
 - **`NanoStorage`**: Ideal for permanent key-value persistence without TTL (e.g. preferences and user flags via `SharedPreferences`). Auth tokens are credentials: keep them in a separate `NanoStorage` encrypted at rest, never in `SharedPreferences`.
 - **`NanoCache`**: Ideal for volatile HTTP response caching with TTL expiration policies (e.g. `Hive` or `NanoMemoryCache`).
@@ -1048,7 +1087,7 @@ class SharedPrefsStorage implements NanoStorage {
 <details>
 <summary><b>⚡ Custom Persistent Cache (e.g., Hive / LocalStorage)</b></summary>
 
-You can persist cached data across app restarts simply by implementing `NanoCache`:
+You can persist cached data across app restarts by implementing `NanoCache`. `SharedPreferences` is not encrypted: keep responses with personal data out of it.
 
 ```dart
 import 'dart:convert';
@@ -1059,38 +1098,51 @@ class SharedPrefsCache implements NanoCache {
   final SharedPreferences prefs;
   const SharedPrefsCache(this.prefs);
 
+  // Keeps preferences safe: NanoAuthRepository.clearSession() calls clear().
+  static const _prefix = 'cache:';
+
   @override
   T? get<T>(String key) {
-    final raw = prefs.getString(key);
+    final raw = prefs.getString('$_prefix$key');
     if (raw == null) return null;
-    return jsonDecode(raw) as T?;
+    final entry = jsonDecode(raw) as Map<String, dynamic>;
+    final expiresAt = entry['expiresAt'] as int?;
+    if (expiresAt != null && DateTime.now().millisecondsSinceEpoch >= expiresAt) {
+      delete(key);
+      return null;
+    }
+    return entry['value'] as T?;
   }
 
   @override
   void set<T>(String key, T value, {Duration? ttl}) {
-    prefs.setString(key, jsonEncode(value));
+    final expiresAt = ttl == null
+        ? null
+        : DateTime.now().add(ttl).millisecondsSinceEpoch;
+    prefs.setString(
+      '$_prefix$key',
+      jsonEncode({'value': value, 'expiresAt': expiresAt}),
+    );
   }
 
   @override
-  void delete(String key) => prefs.remove(key);
+  void delete(String key) => prefs.remove('$_prefix$key');
 
   @override
   void clear({String? prefix}) {
-    final keys = prefs.getKeys();
-    for (final k in keys) {
-      if (prefix == null || k.startsWith(prefix)) {
-        prefs.remove(k);
-      }
+    final start = '$_prefix${prefix ?? ''}';
+    for (final k in prefs.getKeys()) {
+      if (k.startsWith(start)) prefs.remove(k);
     }
   }
 
   @override
-  bool has(String key) => prefs.containsKey(key);
+  bool has(String key) => get<Object>(key) != null;
 }
 ```
 </details>
 
-### 6. Type-Safe Functional Results with NanoResult
+### 7. Type-Safe Functional Results with NanoResult
 
 Handle operations with typed business errors without throwing exceptions, using modern Dart 3 `sealed class` pattern matching:
 
@@ -1120,7 +1172,7 @@ final message = switch (result) {
 final safeResult = await NanoResult.runAsync(() => userRepository.getAll());
 ```
 
-### 7. Reactive Forms, Internationalized Validators & NanoTextField
+### 8. Reactive Forms, Internationalized Validators & NanoTextField
 
 Build robust, strongly-typed forms with immutable entities, automatic view state updates via `updateForm`, and `BuildContext` i18n support:
 
@@ -1129,23 +1181,23 @@ Build robust, strongly-typed forms with immutable entities, automatic view state
 class UserFormEntity extends NanoFormEntity {
   const UserFormEntity({
     this.name = '',
-    this.email = '',
+    this.document = '',
   });
 
   final String name;
-  final String email;
+  final String document;
 
   UserFormEntity copyWith({
     String Function()? name,
-    String Function()? email,
+    String Function()? document,
   }) =>
       UserFormEntity(
         name: name != null ? name() : this.name,
-        email: email != null ? email() : this.email,
+        document: document != null ? document() : this.document,
       );
 
   @override
-  List<Object?> get props => [name, email];
+  List<Object?> get props => [name, document];
 }
 
 class RegisterViewState extends NanoFormState<UserFormEntity> {
@@ -1163,16 +1215,19 @@ class RegisterController
   final UserRepository userRepository;
 
   RegisterController(this.userRepository)
-      : super(initialData: const RegisterViewState());
+      : super(initialState: const RegisterViewState());
 
-  void saveUser() {
-    // 🎯 submit automatically validates all fields before execution:
-    submit((form) {
-      execute(() => userRepository.create(form));
-    });
-  }
+  // 🎯 submit automatically validates all fields before execution:
+  Future<void> saveUser() => submit(
+    (form) => execute(
+      // The server creates the id:
+      () => userRepository.create(User(id: null, name: form.name)),
+    ),
+  );
 }
 ```
+
+Editing an existing record? Call `loadForm((s) => s.copyWith(form: loadedForm))` to set the values that `reset()` goes back to. `hasUnsavedChanges` then tells whether the user changed anything.
 
 #### 3. Render with NanoForm & Reactive NanoTextField in View
 ```dart
@@ -1222,12 +1277,12 @@ NanoForm(
 
 | Category | Validators |
 |---|---|
-| **Core Form** | `NanoValidator.required(msg)`, `NanoValidator.email(msg)`, `NanoValidator.minLength(len, msg)`, `NanoValidator.maxLength(len, msg)`, `NanoValidator.min(val, msg)`, `NanoValidator.max(val, msg)`, `NanoValidator.pattern(regex, msg)`, `NanoValidator.match(otherField, msg)` |
+| **Core Form** | `NanoValidator.required(msg)`, `NanoValidator.email(msg)`, `NanoValidator.minLength(len, msg)`, `NanoValidator.maxLength(len, msg)`, `NanoValidator.min(val, msg)`, `NanoValidator.max(val, msg)`, `NanoValidator.pattern(regex, msg)`, `NanoValidator.match(() => otherValue, msg)` |
 | **Brazilian Documents** | `NanoValidator.cpf(msg)` (standard Modulo 11 check), `NanoValidator.cnpj(msg)` (supports both legacy numeric and new alphanumeric IN RFB 2.229/2024), `NanoValidator.cpfOrCnpj(msg)` (auto-detects by length) |
 | **Cards & Payments** | `NanoValidator.creditCard(msg)` (Luhn algorithm), `NanoValidator.creditCardExpiration(msg)` (MM/YY or MM/YYYY future date), `NanoValidator.creditCardCvv(msg)` (3 or 4 digits) |
 
 
-### 8. Structured Logging with NanoLogger & NanoLogFilter
+### 9. Structured Logging with NanoLogger & NanoLogFilter
 
 Nano Core provides an enterprise-grade structured console logger with ANSI colors, method tracing, execution timestamps, and granular category filtering via `NanoLogFilter`.
 
@@ -1247,7 +1302,8 @@ void main() {
     showColors: true,
     maxStackTraceLines: 10,
     onError: (entry) {
-      // Hook errors directly into Firebase Crashlytics, Sentry, or Datadog:
+      // Runs for errors and warnings, in release builds too. Leave it out if you register a NanoCrashObserver,
+      // or each error recorded by NanoTelemetry is sent twice:
       FirebaseCrashlytics.instance.recordError(
         entry.error,
         entry.stackTrace,
@@ -1319,7 +1375,7 @@ NanoLogger.enable();  // or NanoLogger.unmute()
 
 > **Tip:** You can use `NanoLogger`, `NanoLog`, or `NLog` interchangeably as concise aliases.
 
-### 9. Telemetry & Observability (NanoTelemetry, NanoAnalyticsObserver & NanoCrashObserver)
+### 10. Telemetry & Observability (NanoTelemetry, NanoAnalyticsObserver & NanoCrashObserver)
 
 `nano_core` includes a **100% decoupled, zero-dependency Telemetry & Observability architecture**. The framework remains pure Dart/Flutter without coupling to any third-party SDK. 
 
@@ -1363,14 +1419,26 @@ In your client application, implement the contracts using your chosen SDKs:
 class MyFirebaseAnalyticsObserver implements NanoAnalyticsObserver {
   final FirebaseAnalytics _analytics = FirebaseAnalytics.instance;
 
+  // Firebase accepts only text and numbers:
+  Map<String, Object>? _toFirebase(Map<String, dynamic>? parameters) =>
+      parameters == null
+      ? null
+      : {
+          for (final MapEntry(:key, :value) in parameters.entries)
+            if (value != null) key: value is num ? value : '$value',
+        };
+
   @override
   void onScreenView(String screenName, {Map<String, dynamic>? parameters}) {
-    _analytics.logScreenView(screenName: screenName, parameters: parameters);
+    _analytics.logScreenView(
+      screenName: screenName,
+      parameters: _toFirebase(parameters),
+    );
   }
 
   @override
   void onEvent(String name, {Map<String, dynamic>? parameters}) {
-    _analytics.logEvent(name: name, parameters: parameters);
+    _analytics.logEvent(name: name, parameters: _toFirebase(parameters));
   }
 
   @override
@@ -1448,8 +1516,8 @@ void main() async {
 When telemetry observers are configured, the framework handles the heavy lifting automatically:
 
 1. **Anti-Cardinality Screen Tracking**: `NanoRouter` and `NanoRouteObserver` automatically track `PageRoute` screen views. Canonical route templates (e.g., `"/product/:id"`) are sent as `screenName`; path values, query string and fragment are never sent. The observer injected by `NanoApp` does not send route arguments either; in your own `NanoRouteObserver`, pass `trackArguments: false` when they may hold personal data.
-2. **Automatic Flutter & Platform Crash Wiring**: `NanoApp` automatically connects `FlutterError.onError` and `PlatformDispatcher.instance.onError` to `NanoTelemetry.recordError(..., fatal: true)`.
-3. **Smart Repository Telemetry**: `NanoRepository` automatically catches real JSON parsing/adapter exceptions (`TypeError`, `FormatException`) and reports them as bugs via `recordError`, while operational network failures (offline, 401, timeouts) are recorded as non-polluting diagnostic breadcrumbs (`NanoTelemetry.log`).
+2. **Automatic Flutter & Platform Crash Wiring**: When a `NanoCrashObserver` is registered, `NanoApp` connects `FlutterError.onError` (`fatal: false`) and `PlatformDispatcher.instance.onError` (`fatal: true`) to `NanoTelemetry.recordError`.
+3. **Smart Repository Telemetry**: `NanoRepository` reports JSON parsing/adapter exceptions (e.g. `TypeError`, `FormatException`) as bugs via `recordError`, while failed requests (offline, 401, timeouts) are recorded as diagnostic breadcrumbs (`NanoTelemetry.log`). Both carry the base endpoint, never the id or the server text.
 
 ```dart
 class MyApp extends StatelessWidget {
@@ -1498,7 +1566,7 @@ try {
 }
 ```
 
-### 6. Universal State Management (BLoC, Cubit, MobX, GetX, Signals)
+### 11. Universal State Management (BLoC, Cubit, MobX, GetX, Signals)
 
 `NanoScaffold` can observe any external state management library via the lightweight `NanoStateObservable` contract or using out-of-the-box generic adapters:
 
@@ -1516,7 +1584,8 @@ final blocController = NanoStreamAdapter<UserState, BlocState>(
   },
 );
 
-// 2. Any Listenable (MobX, Signals, ValueNotifier, Provider):
+// 2. Any Listenable (ValueNotifier, ChangeNotifier, Provider, Flutter signals).
+// A MobX store is not a Listenable: use the class adapter below.
 final storeController = NanoListenableAdapter<UserState>(
   listenable: userStore,
   stateGetter: () => userStore.isBusy
@@ -1561,10 +1630,13 @@ class UserCubitAdapter extends ChangeNotifier
   }
 
   @override
+  ValueListenable<NanoNavigationEvent?>? get navigation => null;
+
+  @override
   NanoState<UserState> get state => switch (cubit.state) {
     UserLoading() => LoadingState(),
     UserSuccess(:final user) => SuccessState(data: user),
-    UserError() => ErrorState(),
+    UserError() => ErrorState(null),
     _ => InitialState(),
   };
 
@@ -1587,8 +1659,15 @@ class UserMobxAdapter extends ChangeNotifier
   late final ReactionDisposer _disposer;
 
   UserMobxAdapter(this.store) {
-    _disposer = autorun((_) => notifyListeners());
+    // Read here every observable that `state` uses:
+    _disposer = reaction(
+      (_) => (store.isLoading, store.user),
+      (_) => notifyListeners(),
+    );
   }
+
+  @override
+  ValueListenable<NanoNavigationEvent?>? get navigation => null;
 
   @override
   NanoState<UserState> get state {
@@ -1620,6 +1699,9 @@ class UserGetxAdapter extends ChangeNotifier
   }
 
   @override
+  ValueListenable<NanoNavigationEvent?>? get navigation => null;
+
+  @override
   NanoState<UserState> get state => getxController.stateRx.value;
 
   @override
@@ -1648,6 +1730,9 @@ class UserSignalsAdapter extends ChangeNotifier
   }
 
   @override
+  ValueListenable<NanoNavigationEvent?>? get navigation => null;
+
+  @override
   NanoState<UserState> get state => signalState.value;
 
   @override
@@ -1661,7 +1746,7 @@ class UserSignalsAdapter extends ChangeNotifier
 
 ---
 
-### 9. Debounced Search Inputs
+### 12. Debounced Search Inputs
 
 Delay expensive operations or search API calls until the user pauses typing:
 
@@ -1681,17 +1766,25 @@ debouncer.run(() => fetchSearchResults(query));
 
 ---
 
-### 10. Reactive Connectivity & Offline Handling
+### 13. Reactive Connectivity & Offline Handling
 
-Monitor network connectivity state with zero external dependencies:
+`NanoConnectivity` holds the current status and notifies the UI. It starts as `wifi` and does not check the network by itself: feed it with `updateStatus` from the source you choose, such as [`connectivity_plus`](https://pub.dev/packages/connectivity_plus):
 
 ```dart
 // 1. Register in NanoDefaultInjections:
-NanoDefaultInjections.register(
-  connectivity: NanoConnectivity(),
+final connectivity = NanoConnectivity();
+NanoDefaultInjections.register(connectivity: connectivity);
+
+// 2. Feed it (example with connectivity_plus):
+Connectivity().onConnectivityChanged.listen(
+  (results) => connectivity.updateStatus(
+    results.contains(ConnectivityResult.none)
+        ? NanoConnectivityStatus.none
+        : NanoConnectivityStatus.wifi,
+  ),
 );
 
-// 2. Observe in NanoScaffold with custom connectivityBuilder:
+// 3. Observe in NanoScaffold with custom connectivityBuilder:
 NanoScaffold<ProductsState, ProductsMessages>(
   controller: controller,
   connectivityBuilder: (context, status) => switch (status) {
@@ -1718,14 +1811,15 @@ NanoScaffold<ProductsState, ProductsMessages>(
 
 ---
 
-### 11. Encapsulated Commands (NanoCommand & NanoCommandBuilder)
+### 14. Encapsulated Commands (NanoCommand & NanoCommandBuilder)
 
 Encapsulate individual user actions and async operations into reactive commands with granular button loading indicators:
 
 ```dart
 // 1. Define commands inside your controller using nanoCommand0 / nanoCommand1:
 class LoginController extends NanoController<LoginViewState> {
-  LoginController(this.repository);
+  LoginController(this.repository)
+      : super(initialState: const LoginViewState());
 
   final AuthRepository repository;
 
@@ -1738,10 +1832,10 @@ class LoginController extends NanoController<LoginViewState> {
   late final signInCommand = nanoCommand1<String, bool>(
     repository.signIn,
     onSuccess: (success) {
-      emit(SuccessState(state.data?.copyWith(isAuthenticated: success)));
+      emitSuccess(data: viewState.copyWith(isAuthenticated: success));
     },
     onError: (error) {
-      // Custom error handling
+      // Custom error handling (the command is already in ErrorState)
     },
   );
 
@@ -1767,7 +1861,7 @@ NanoCommandBuilder<bool>(
 
 ---
 
-### 12. Model Adapters (NanoReadAdapter, NanoWriteAdapter & NanoAdapter)
+### 15. Model Adapters (NanoReadAdapter, NanoWriteAdapter & NanoAdapter)
 
 Segregated serialization and deserialization contracts following the Interface Segregation Principle, complete with built-in safe list handling (`fromList` and `toList`):
 
@@ -1777,9 +1871,9 @@ class ProductAdapter extends NanoReadAdapter<Product> {
   const ProductAdapter();
 
   @override
-  Product fromJson(Map<String, dynamic> json) => Product(
-    id: json['id'] as String,
-    name: json['name'] as String,
+  Product fromMap(Map<String, dynamic> map) => Product(
+    id: map['id'] as String,
+    name: map['name'] as String,
   );
 }
 
@@ -1821,7 +1915,7 @@ class UserAdapter extends NanoAdapter<User> {
 
 ---
 
-### 13. Dependency Injection (NanoInjections, Async Binds & NanoDefaultInjections)
+### 16. Dependency Injection (NanoInjections, Async Binds & NanoDefaultInjections)
 
 Manage scoped dependency lifecycles with `GetIt` supporting both synchronous and asynchronous bindings without manual scope management:
 
@@ -1840,12 +1934,20 @@ class AppInjections extends NanoInjections {
     i.registerSingleton<AppConfig>(config);
 
     // Tokens are credentials: your own NanoStorage encrypted at rest.
-    i.registerSingleton<AuthTokenStorage>(await AuthTokenStorage.open());
+    final authRepository = AuthRepository(
+      storage: await AuthTokenStorage.open(),
+    );
+    i.registerSingleton<AuthRepository>(authRepository);
 
     final client = AppDioHttpClient(
       baseUrl: config.apiBaseUrl,
       interceptors: [
-        const NanoAuthInterceptor(),
+        NanoAuthInterceptor(
+          authRepository: authRepository,
+          refreshOnUnauthorized: true,
+          excludePaths: const ['/auth/login', '/auth/token'],
+          allowedHosts: [Uri.parse(config.apiBaseUrl).host],
+        ),
         if (config.logEnabled) const NanoHttpLogInterceptor(),
       ],
     );
@@ -1873,20 +1975,17 @@ class LoginInjections extends NanoInjections {
 
   @override
   void binds(GetIt i) {
-    i
-      ..registerLazySingleton<AuthRepository>(
-        () => AuthRepository(storage: i<AuthTokenStorage>()),
-      )
-      ..registerFactory<LoginController>(
-        () => LoginController(i<AuthRepository>()),
-      );
+    // AuthRepository lives in AppInjections: this scope is dropped with the login page.
+    i.registerFactory<LoginController>(
+      () => LoginController(i<AuthRepository>()),
+    );
   }
 }
 ```
 
 ---
 
-### 14. Native Skeleton Loading & Wave Shimmer (NanoSkeleton & NanoShimmer)
+### 17. Native Skeleton Loading & Wave Shimmer (NanoSkeleton & NanoShimmer)
 
 `nano_core` provides a 100% native, zero-dependency skeleton loading design system and GPU-accelerated wave gradient shimmer animation widget powered by Flutter's built-in `ShaderMask` and `AnimatedBuilder`.
 
@@ -1966,7 +2065,7 @@ NanoShimmer(
 `NanoPaginatedListView` natively defaults to `NanoSkeleton.list()` as its initial loading placeholder:
 
 ```dart
-// NanoPaginatedListView automatically displays shimmering skeleton rows during initial fetch:
+// NanoPaginatedListView displays shimmering skeleton rows while paginator.loadFirstPage() runs:
 NanoPaginatedListView<User>(
   paginator: controller.paginator,
   itemBuilder: (context, user, index) => UserTile(user: user),
@@ -1987,7 +2086,7 @@ NanoScaffold<UserState, UserMessages>(
 
 ---
 
-### 15. Responsive Layout & Context Namespaces (NanoResponsiveLayout, context.screen & context.theme)
+### 18. Responsive Layout & Context Namespaces (NanoResponsiveLayout, context.screen & context.theme)
 
 `nano_core` provides a lightweight, modular, and ergonomic toolkit for responsive design and context-driven helpers, fully optimized with `MediaQuery.sizeOf(context)` to prevent unnecessary widget rebuilds.
 
@@ -2064,7 +2163,7 @@ NanoResponsiveLayout.flex(
 
 ---
 
-### 16. Cross-Platform Biometric Authentication (`NanoBiometrics` & `NanoBiometricProtectedRoute`)
+### 19. Cross-Platform Biometric Authentication (`NanoBiometrics` & `NanoBiometricProtectedRoute`)
 
 `nano_core` provides a 100% zero-dependency architectural contract for biometric authentication along with a declarative router guard that seamlessly intercepts unauthorized route visits.
 
@@ -2089,7 +2188,7 @@ final options = NanoBiometricOptions(
 ```
 
 #### 2. Declarative Biometric Route Guard (`NanoBiometricProtectedRoute`)
-Protect sensitive routes declaratively with automatic biometric gating, hardware availability checks, and fallback redirection:
+Protect sensitive routes declaratively with automatic biometric gating, hardware availability checks, and fallback redirection. Register your `NanoBiometrics` implementation in `GetIt` (or pass it in `biometrics:`): without one, every visit goes to `redirectTo`, which must be a registered route.
 
 ```dart
 NanoRouter(
@@ -2112,7 +2211,7 @@ NanoRouter(
 
 ---
 
-### 17. Universal Date & Timestamp Utilities (`NanoDateTimeExtension`)
+### 20. Universal Date & Timestamp Utilities (`NanoDateTimeExtension`)
 
 Zero-dependency extension on `DateTime` for standard Unix timestamp conversions and daily calendar boundaries:
 
@@ -2136,7 +2235,7 @@ if (now.isBetween(startDate, endDate)) print('Within range');
 
 ---
 
-### 18. Safe Collections & String Parsing (`NanoIterableExtension` & `NanoStringExtension`)
+### 21. Safe Collections & String Parsing (`NanoIterableExtension` & `NanoStringExtension`)
 
 Zero-dependency utilities for safe iterable querying and resilient timestamp parsing:
 
@@ -2151,7 +2250,7 @@ final role = Role.values.byNameOrNull(rawRole, caseSensitive: false);
 final DateTime? createdAt = rawDateString.toDateTimeOrNull();
 ```
 
-### 19. Reactive Navigation (`NanoNavigationEvent` & `NanoNavigationMode`)
+### 22. Reactive Navigation (`NanoNavigationEvent` & `NanoNavigationMode`)
 
 Decouple navigation side-effects from widgets and asynchronous callbacks. Controllers emit one-shot navigation events that are cleanly executed or intercepted by `NanoScaffold`:
 
@@ -2159,6 +2258,9 @@ Decouple navigation side-effects from widgets and asynchronous callbacks. Contro
 // 1. Controller emits one-shot navigation (cleared in microtask):
 class LoginController extends NanoController<LoginState> {
   LoginController() : super(initialState: const LoginState());
+
+  @override
+  Future<void> init(String? id) async {}
 
   void onLoginSuccess() {
     emitNavigation('/home', mode: NanoNavigationMode.replace);
