@@ -1,0 +1,21 @@
+CHANGELOG.md
+  s_5b71d8d11a0484::t_2631ea467b5f32 20
+lib/src/environment/nano_environment.dart
+  s_5b71d8d11a0484::t_faa7beb01acd22 34-41,45-52,56-63,67-74
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "265d73a575b94fda3e7eb66105d9a9a0ec081117",
+  "prompts": {},
+  "sessions": {
+    "s_5b71d8d11a0484": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "d936cd7e-459f-41ba-860a-b501b455b9f0",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "DURVAL <durvalperipatoneto@gmail.com>"
+    }
+  }
+}
