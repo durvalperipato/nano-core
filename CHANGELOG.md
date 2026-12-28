@@ -10,6 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 - **`NanoAuthInterceptor.refreshOnUnauthorized`**: Opt-in (`false` by default) renewal on 401: calls `NanoAuthRepository.refreshSession` once for concurrent failures and retries the failed request once with the new token. Requests matching `excludePaths` never trigger a renewal; a failed renewal or a second 401 clears the session and calls `onUnauthorized`, as before.
 - **`NanoAuthInterceptor.authRepositoryProvider`**: Lazy resolver for the active `NanoAuthRepository`, so concrete repository subtypes can be wired without circular construction dependencies or generic `GetIt` type misses.
+- **`NanoHttpClient.runInterceptors`**: Runs a request through all interceptors, including the 401 recovery, so a custom client only writes its transport.
 
 ### Changed
 - **`NanoAuthRepository.saveToken`**: Fails fast with a `StateError` when no `NanoStorage` was injected or registered in `GetIt`, instead of silently dropping the token.
@@ -22,6 +23,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **`NanoPkce` on the web**: `NanoPkceMethod.s256` no longer throws `Unsupported operation: Uint64 accessor not supported by dart2js` in apps compiled to JavaScript.
 - **`NanoAuthInterceptor.refreshOnUnauthorized`**: A 401 from the refresh endpoint itself no longer hangs every pending request when that endpoint is missing from `excludePaths`; the renewal fails and the session is cleared once.
 - **`NanoAuthInterceptor.onUnauthorized`**: Concurrent 401s of the same session now call it once instead of once per request, with or without `refreshOnUnauthorized`. Requests still in flight after a manual logout no longer call it.
+- **`NanoHttpClient.addInterceptor`**: Now registers the interceptor. The base method did nothing, so clients that did not override it lost tokens and logs without any warning.
 
 ### Security
 - **Auth tokens**: Access and refresh tokens are credentials and belong in a storage encrypted at rest, apart from general preferences. Tokens left in the general storage by older versions should be deleted, not migrated, so users sign in again with fresh tokens.
