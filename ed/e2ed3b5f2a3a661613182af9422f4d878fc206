@@ -1,0 +1,23 @@
+test/src/scaffold/nano_scaffold_message_test.dart
+  s_5b71d8d11a0484::t_eea0959afce345 1-84
+CHANGELOG.md
+  s_5b71d8d11a0484::t_eb4b5e0f5466e1 32
+lib/src/scaffold/nano_scaffold.dart
+  s_5b71d8d11a0484::t_2eeb8189e4241e 262-267,283,293
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "ede2ed3b5f2a3a661613182af9422f4d878fc206",
+  "prompts": {},
+  "sessions": {
+    "s_5b71d8d11a0484": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "d936cd7e-459f-41ba-860a-b501b455b9f0",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "DURVAL <durvalperipatoneto@gmail.com>"
+    }
+  }
+}
