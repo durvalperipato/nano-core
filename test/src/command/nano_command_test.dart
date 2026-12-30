@@ -32,6 +32,7 @@ void main() {
 
       await cmd.run();
       expect(capturedError, isA<StateError>());
+      expect(cmd.value, isA<ErrorState<int>>());
 
       final cmdWithoutHandler = NanoCommand0<int>(
         () async => throw Exception('err'),

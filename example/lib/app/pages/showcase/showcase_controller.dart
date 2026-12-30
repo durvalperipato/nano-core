@@ -33,7 +33,7 @@ class ShowcaseController extends NanoController<ShowcaseState> {
         return const ShowcaseState(
           message: 'Dashboard analytics updated successfully!',
         );
-      }),
+      }, onSuccess: emitLoaded),
     );
   }
 
@@ -62,12 +62,12 @@ class ShowcaseController extends NanoController<ShowcaseState> {
           message:
               'Global Data Fetched: ${result.length} users from NanoRepository',
         );
-      }),
+      }, onSuccess: emitLoaded),
     );
   }
 
   /// Resets controller state to initial.
   void resetState() {
-    emit(const InitialState<ShowcaseState>());
+    emitInitial(data: const ShowcaseState());
   }
 }

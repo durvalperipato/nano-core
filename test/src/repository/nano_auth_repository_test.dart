@@ -10,15 +10,11 @@ class SessionUser extends NanoEntity<String> {
 }
 
 class TestAuthRepository extends NanoAuthRepository<SessionUser> {
-  TestAuthRepository({super.storage});
+  TestAuthRepository({required super.storage});
 
   @override
-  Future<SessionUser?> restoreSession() async {
-    if (isAuthenticated) {
-      return const SessionUser(id: 'user_1', email: 'test@example.com');
-    }
-    return null;
-  }
+  Future<SessionUser?> fetchSession() async =>
+      const SessionUser(id: 'user_1', email: 'test@example.com');
 }
 
 class MemoryStorage extends NanoStorage {
@@ -83,6 +79,86 @@ void main() {
       expect(repo.isAuthenticated, isTrue);
 
       await repo.logout();
+      expect(repo.isAuthenticated, isFalse);
+    });
+  });
+
+  group('NanoAuthRepository token storage', () {
+    late List<NanoLogEntry> warnings;
+
+    setUp(() async {
+      await GetIt.I.reset();
+      warnings = <NanoLogEntry>[];
+      NanoLogger.init(
+        enabled: true,
+        filter: const NanoLogFilter.errorsAndWarnings(),
+        customPrinter: (_) {},
+        onError: warnings.add,
+      );
+    });
+
+    tearDown(() async {
+      NanoLogger.reset();
+      await GetIt.I.reset();
+    });
+
+    test('saveToken writes to the injected storage without a warning', () {
+      final injected = MemoryStorage();
+
+      TestAuthRepository(
+        storage: injected,
+      ).saveToken('jwt', refreshToken: 'refresh');
+
+      expect(
+        injected.get<String>(NanoAuthRepository.defaultTokenStorageKey),
+        'jwt',
+      );
+      expect(
+        injected.get<String>(NanoAuthRepository.defaultRefreshTokenStorageKey),
+        'refresh',
+      );
+      expect(warnings, isEmpty);
+    });
+
+    test('injected storage wins over the GetIt storage', () {
+      final general = MemoryStorage();
+      final injected = MemoryStorage();
+      GetIt.I.registerSingleton<NanoStorage>(general);
+
+      TestAuthRepository(storage: injected).saveToken('jwt');
+
+      expect(
+        injected.get<String>(NanoAuthRepository.defaultTokenStorageKey),
+        'jwt',
+      );
+      expect(general.has(NanoAuthRepository.defaultTokenStorageKey), isFalse);
+      expect(warnings, isEmpty);
+    });
+  });
+
+  group('NanoAuthRepository registered cache', () {
+    late NanoMemoryCache cache;
+
+    setUp(() async {
+      await GetIt.I.reset();
+      cache = NanoMemoryCache()..set('/orders', 'statement of user A');
+    });
+
+    tearDown(() async => GetIt.I.reset());
+
+    test('logout empties the cache registered in GetIt', () async {
+      GetIt.I.registerSingleton<NanoCache>(cache);
+
+      await TestAuthRepository(storage: MemoryStorage()).logout();
+
+      expect(cache.get<String>('/orders'), isNull);
+    });
+
+    test('clearSession works without a registered cache', () {
+      final repo = TestAuthRepository(storage: MemoryStorage())
+        ..saveToken('jwt');
+
+      expect(repo.clearSession, returnsNormally);
       expect(repo.isAuthenticated, isFalse);
     });
   });

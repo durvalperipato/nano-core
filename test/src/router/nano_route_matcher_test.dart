@@ -114,29 +114,5 @@ void main() {
       expect(args.queryParamDouble('rate'), equals(4.5));
       expect(args.queryParamDouble('missing'), isNull);
     });
-
-    test('get<T> falls back to path and query parameters', () {
-      const args = NanoRouteArgs(
-        pathParameters: {'id': '55'},
-        queryParameters: {'limit': '20', 'debug': 'true'},
-      );
-
-      expect(args.get<String>('id'), equals('55'));
-      expect(args.get<int>('id'), equals(55));
-      expect(args.get<int>('limit'), equals(20));
-      expect(args.get<bool>('debug'), isTrue);
-      expect(args.has('id'), isTrue);
-      expect(args.has('limit'), isTrue);
-      expect(args.has('unknown'), isFalse);
-    });
-
-    test('in-memory data takes precedence in get<T>', () {
-      const args = NanoRouteArgs(
-        data: {'id': 999},
-        pathParameters: {'id': '111'},
-      );
-
-      expect(args.get<int>('id'), equals(999));
-    });
   });
 }

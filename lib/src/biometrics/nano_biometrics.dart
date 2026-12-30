@@ -4,9 +4,10 @@ import 'nano_biometric_type.dart';
 /// An abstract contract defining cross-platform biometric authentication
 /// operations without direct native plugin dependencies.
 ///
-/// Concrete implementations (such as `AppBiometricsAdapter` using `local_auth`)
-/// can be scaffolded directly into client applications via the `nano-init`
-/// skill, or mocked via test doubles in unit and widget tests.
+/// Concrete implementations (such as `LocalAuthBiometrics` using `local_auth`)
+/// live in the client application and are registered as [NanoBiometrics] in
+/// GetIt (for example in `AppInjections`), or mocked via test doubles in unit
+/// and widget tests.
 abstract class NanoBiometrics {
   /// Creates a [NanoBiometrics] interface instance.
   const NanoBiometrics();

@@ -139,6 +139,22 @@ class MockHttpClient extends NanoHttpClient {
       return await _dispatchResponse(res, req);
     }
 
+    if (path == '/users/me') {
+      final signedIn = req.headers['Authorization'] == 'Bearer mock-token';
+      final res = NanoHttpResponse<T>(
+        data: signedIn
+            ? <String, dynamic>{
+                'id': '1',
+                'name': 'Ana Souza',
+                'roles': ['admin'],
+              } as T
+            : null,
+        statusCode:
+            signedIn ? NanoHttpCode.ok : NanoHttpCode.unauthorized,
+      );
+      return await _dispatchResponse(res, req);
+    }
+
     if (path.startsWith('/users/')) {
       final id = path.split('/').last;
       final data = {
@@ -177,8 +193,11 @@ class MockHttpClient extends NanoHttpClient {
       headers: headers,
     );
     await Future.delayed(const Duration(milliseconds: 800));
+    final answer = path == '/auth/login'
+        ? <String, dynamic>{'access_token': 'mock-token'}
+        : data;
     final res = NanoHttpResponse<T>(
-      data: data as T?,
+      data: answer as T?,
       statusCode: NanoHttpCode.created,
       statusMessage: 'Created',
     );

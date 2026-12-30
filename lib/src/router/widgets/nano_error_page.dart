@@ -35,8 +35,8 @@ class NanoErrorPage extends StatelessWidget {
                 style: Theme.of(context).textTheme.headlineSmall,
               ),
               const SizedBox(height: 8),
-              Text(
-                'The requested route "${error.path}" could not be found.',
+              const Text(
+                'The requested page could not be found.',
                 textAlign: TextAlign.center,
               ),
             ],

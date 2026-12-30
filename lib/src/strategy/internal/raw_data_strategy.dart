@@ -15,19 +15,15 @@ class RawDataStrategy extends NanoDataStrategy {
   ) {
     if (headers == null) return const NanoPaginationMeta();
 
-    final totalStr = headers['x-total-count'] ?? headers['x-total'];
-    final pageStr = headers['x-page'] ?? headers['x-current-page'];
-    final pagesStr = headers['x-total-pages'];
+    final totalStr =
+        _header(headers, 'x-total-count') ?? _header(headers, 'x-total');
+    final pageStr =
+        _header(headers, 'x-page') ?? _header(headers, 'x-current-page');
+    final pagesStr = _header(headers, 'x-total-pages');
 
-    final totalCount = totalStr != null
-        ? int.tryParse(totalStr.toString())
-        : null;
-    final currentPage = pageStr != null
-        ? int.tryParse(pageStr.toString())
-        : null;
-    final totalPages = pagesStr != null
-        ? int.tryParse(pagesStr.toString())
-        : null;
+    final totalCount = totalStr != null ? int.tryParse(totalStr) : null;
+    final currentPage = pageStr != null ? int.tryParse(pageStr) : null;
+    final totalPages = pagesStr != null ? int.tryParse(pagesStr) : null;
 
     final hasNext = (currentPage != null && totalPages != null)
         ? currentPage < totalPages
@@ -39,5 +35,11 @@ class RawDataStrategy extends NanoDataStrategy {
       totalPages: totalPages,
       hasNext: hasNext,
     );
+  }
+
+  /// Reads the header [name]: clients such as Dio give a list of values.
+  static String? _header(Map<String, dynamic> headers, String name) {
+    final value = headers[name];
+    return (value is List ? value.firstOrNull : value)?.toString();
   }
 }

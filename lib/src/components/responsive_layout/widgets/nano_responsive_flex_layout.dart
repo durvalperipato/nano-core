@@ -13,14 +13,6 @@ class NanoResponsiveFlexLayout extends StatelessWidget {
     this.mobileConfig,
     this.tabletConfig,
     this.desktopConfig,
-    this.spacing,
-    this.reverseOnMobile,
-    this.mainAxisAlignment,
-    this.mainAxisSize,
-    this.crossAxisAlignment,
-    this.textDirection,
-    this.verticalDirection,
-    this.textBaseline,
     super.key,
   });
 
@@ -39,67 +31,21 @@ class NanoResponsiveFlexLayout extends StatelessWidget {
   /// Optional flex configuration overrides for desktop viewports.
   final NanoResponsiveFlexConfig? desktopConfig;
 
-  /// Legacy space between each child widget in logical pixels.
-  final double? spacing;
-
-  /// Legacy flag to reverse children order when displayed in a mobile column.
-  final bool? reverseOnMobile;
-
-  /// Legacy main axis alignment.
-  final MainAxisAlignment? mainAxisAlignment;
-
-  /// Legacy main axis size.
-  final MainAxisSize? mainAxisSize;
-
-  /// Legacy cross axis alignment.
-  final CrossAxisAlignment? crossAxisAlignment;
-
-  /// Legacy text direction.
-  final TextDirection? textDirection;
-
-  /// Legacy vertical direction.
-  final VerticalDirection? verticalDirection;
-
-  /// Legacy text baseline.
-  final TextBaseline? textBaseline;
-
   @override
   Widget build(BuildContext context) {
     final screen = context.screen;
     final isMobile = screen.isMobile;
     final isTablet = screen.isTablet;
 
-    final legacyConfig = (spacing != null ||
-            mainAxisAlignment != null ||
-            mainAxisSize != null ||
-            crossAxisAlignment != null ||
-            textDirection != null ||
-            verticalDirection != null ||
-            textBaseline != null)
-        ? NanoResponsiveFlexConfig(
-            spacing: spacing,
-            mainAxisAlignment: mainAxisAlignment,
-            mainAxisSize: mainAxisSize,
-            crossAxisAlignment: crossAxisAlignment,
-            textDirection: textDirection,
-            verticalDirection: verticalDirection,
-            textBaseline: textBaseline,
-          )
-        : null;
+    final baseConfig = NanoResponsiveFlexConfig.fallback.merge(config);
 
-    final legacyMobileConfig = reverseOnMobile != null
-        ? NanoResponsiveFlexConfig(reverse: reverseOnMobile)
-        : null;
-
-    final baseConfig = NanoResponsiveFlexConfig.fallback
-        .merge(legacyConfig)
-        .merge(config);
-
-    final effectiveConfig = isMobile
-        ? baseConfig.merge(legacyMobileConfig).merge(mobileConfig)
-        : isTablet
-            ? baseConfig.merge(tabletConfig)
-            : baseConfig.merge(desktopConfig);
+    final effectiveConfig = baseConfig.merge(
+      isMobile
+          ? mobileConfig
+          : isTablet
+          ? tabletConfig
+          : desktopConfig,
+    );
 
     final shouldReverse = effectiveConfig.reverse ?? false;
     final effectiveChildren = shouldReverse

@@ -15,6 +15,31 @@ void main() {
       expect(meta.totalCount, isNull);
     });
 
+    test('RawDataStrategy reads headers given as text or as lists', () {
+      const strategy = NanoDataStrategy.raw();
+      const headersByClient = <Map<String, dynamic>>[
+        {'x-total-count': '150', 'x-page': 2, 'x-total-pages': '8'},
+        {
+          'x-total-count': ['150'],
+          'x-page': ['2'],
+          'x-total-pages': ['8'],
+        },
+      ];
+
+      for (final headers in headersByClient) {
+        final meta = strategy.extractMeta(const <Object>[], headers);
+        expect(meta.totalCount, 150);
+        expect(meta.currentPage, 2);
+        expect(meta.totalPages, 8);
+        expect(meta.hasNext, isTrue);
+      }
+
+      final empty = strategy.extractMeta(const <Object>[], {
+        'x-total-count': <String>[],
+      });
+      expect(empty.totalCount, isNull);
+    });
+
     test('DataEnvelopeStrategy extracts data key and meta', () {
       const strategy = NanoDataStrategy.data();
       final raw = {
