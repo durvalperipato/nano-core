@@ -1,0 +1,108 @@
+test/src/command/nano_command_concurrency_test.dart
+  s_566ed6c94f5d80::t_06ce43ad98944d 1-117
+test/src/repository/nano_auth_repository_session_test.dart
+  s_566ed6c94f5d80::t_41e88193bd6e75 1-56,58-136
+  s_566ed6c94f5d80::t_d0332c0c9adb3d 57
+test/src/scaffold/nano_scaffold_return_to_page_test.dart
+  s_566ed6c94f5d80::t_d0332c0c9adb3d 196,209
+  s_566ed6c94f5d80::t_06ce43ad98944d 1-195,197-208,210-283
+test/src/http/nano_auth_interceptor_test.dart
+  s_566ed6c94f5d80::t_41e88193bd6e75 14,231,248,292,775,784,827-857,859-860,863-864
+test/src/router/nano_route_args_test.dart
+  s_566ed6c94f5d80::t_81ef77978ed527 1-96
+test/src/router/nano_router_deep_link_test.dart
+  s_566ed6c94f5d80::t_06ce43ad98944d 249-251
+  s_566ed6c94f5d80::t_81ef77978ed527 1-248,252-314
+test/src/http/nano_auth_interceptor_server_failure_test.dart
+  s_566ed6c94f5d80::t_41e88193bd6e75 1-200
+test/src/repository/nano_auth_repository_test.dart
+  s_566ed6c94f5d80::t_81ef77978ed527 13,16-17
+CHANGELOG.md
+  s_566ed6c94f5d80::t_026d9244d4f46d 8-27,30-36,42-43,49-51,63
+README.md
+  s_566ed6c94f5d80::t_224aff6f104052 74,77,83,164,544,546,549-561,563-571,624-667,798-799,804,974,977-998,1000,1009,1030,1032,1034,1039-1053,1064,1072,1957-1960,2365,2385-2408
+example/lib/app/auth/auth_repository.dart
+  s_566ed6c94f5d80::t_c25824a62699c5 1-31
+example/lib/app/auth/user_session.dart
+  s_566ed6c94f5d80::t_2cc03768c08add 1-16
+example/lib/app/auth/user_session_adapter.dart
+  s_566ed6c94f5d80::t_dc5d39c408086a 1-15
+example/lib/app/core/injections/app_injections.dart
+  s_566ed6c94f5d80::t_8e45837f87d97e 2,4,15-17,21-27
+example/lib/app/core/routes/app_routes.dart
+  s_566ed6c94f5d80::t_cbdc8939ca3fca 3,70-71,80-82
+example/lib/app/mocks/mock_http_client.dart
+  s_566ed6c94f5d80::t_083230a309bed8 142-157,196-198,200
+example/lib/app/mocks/mock_token_storage.dart
+  s_566ed6c94f5d80::t_1cbb6f59c71e0f 1-24
+example/lib/app/pages/login/login_controller.dart
+  s_566ed6c94f5d80::t_3745e5cfebeb68 1-27
+example/lib/app/pages/login/login_injections.dart
+  s_566ed6c94f5d80::t_04074566251995 1-16
+example/lib/app/pages/login/login_messages.dart
+  s_566ed6c94f5d80::t_2ac022441b31e7 1-15
+example/lib/app/pages/login/login_page.dart
+  s_566ed6c94f5d80::t_81a72455758a0a 3-6,9,13-20,23-25,32,80-90
+example/lib/app/pages/login/login_state.dart
+  s_566ed6c94f5d80::t_c8df15e6eb8da8 1-10
+example/lib/app/pages/showcase/showcase_controller.dart
+  s_566ed6c94f5d80::t_51e4331c110590 36,65,71
+example/lib/app/pages/showcase/widgets/navigation_showcase_card.dart
+  s_566ed6c94f5d80::t_ed6c9e81c7057a 3,55-63
+example/lib/app/pages/users/users_controller.dart
+  s_566ed6c94f5d80::t_d05ae645ea4977 22-25,28-38
+example/lib/app/pages/users/users_page.dart
+  s_566ed6c94f5d80::t_db8e61a984617e 22-34,53,65,71,102
+lib/src/app/nano_app.dart
+  s_566ed6c94f5d80::t_d5dc9388f6f98f 6,17,178,180,193-195,235,266-270,274-300
+lib/src/command/nano_command.dart
+  s_566ed6c94f5d80::t_e16f9f16dbeaf1 6-8,23-26,28-29,32,35,39-51
+lib/src/components/responsive_layout/nano_responsive_layout.dart
+  s_566ed6c94f5d80::t_05a4f12eb00bc1 30
+lib/src/components/responsive_layout/widgets/nano_responsive_flex_layout.dart
+  s_566ed6c94f5d80::t_e1a8105d32b12e 40,42-48
+lib/src/controller/nano_controller.dart
+  s_566ed6c94f5d80::t_b11fc6ad088dc6 150-153
+lib/src/http/interceptors/nano_auth_interceptor.dart
+  s_566ed6c94f5d80::t_e0a0d8fdc17f3e 31,59-61,65-71,90-93,103,128,164-176,181,192,204,220-238
+lib/src/repository/nano_auth_repository.dart
+  s_566ed6c94f5d80::t_05e3baf89ead0a 1-3,7,13,16-19,23,31-37,49-50,53,56,61-65,67-74,76,78,82,89-92,96-100,104-110,118-134,136-154
+lib/src/repository/nano_user_session.dart
+  s_566ed6c94f5d80::t_1eca6f40ce32a6 1-25
+lib/src/repository/repository.dart
+  s_566ed6c94f5d80::t_2461d08a9ae6ee 4
+lib/src/router/internal/nano_deep_link.dart
+  s_566ed6c94f5d80::t_45635ea13ef981 1,3,5-8,10-23,26-30,32-33
+lib/src/router/internal/nano_guarded_page.dart
+  s_566ed6c94f5d80::t_5b52ce387c1fc0 24-26,45-81,84,89-93,95-96,106,123,131-137
+lib/src/router/models/nano_route_args.dart
+  s_566ed6c94f5d80::t_562b5b9d22f085 25-27,57-59
+lib/src/router/nano_router.dart
+  s_566ed6c94f5d80::t_ce4774d6f94dc8 3-4,64-66,130-131,133-143,157,161-176,178-190,207-210,226,228,244-252,276-290
+lib/src/router/routes/nano_protected_route.dart
+  s_566ed6c94f5d80::t_b4f30298cde244 21-26
+lib/src/scaffold/internal/nano_return_listener.dart
+  s_566ed6c94f5d80::t_59a6475d3534c5 1-52
+lib/src/scaffold/nano_scaffold.dart
+  s_566ed6c94f5d80::t_bbf3a8e7d8a868 16,49,79,170-179,336-351
+pubspec.yaml
+  s_566ed6c94f5d80::t_82839086b8f7aa 3
+test/src/components/nano_responsive_layout_test.dart
+  s_566ed6c94f5d80::t_ad67dde9aec9ba 114,147,157
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "848b168919346c17fa14165b2dabeb762b147fc5",
+  "prompts": {},
+  "sessions": {
+    "s_566ed6c94f5d80": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "b7c815cd-1b28-4fef-80da-62f4d7a27a59",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "DURVAL <durvalperipatoneto@gmail.com>"
+    }
+  }
+}
