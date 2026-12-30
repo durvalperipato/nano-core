@@ -3,6 +3,7 @@ import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 import '../router/nano_router.dart';
 import '../router/observers/nano_route_observer.dart';
+import '../scaffold/internal/nano_return_listener.dart';
 import '../telemetry/nano_telemetry.dart';
 
 /// The root application widget for apps using the nano-core framework.
@@ -13,7 +14,7 @@ import '../telemetry/nano_telemetry.dart';
 /// If telemetry observers are configured, automatically connects Flutter
 /// framework and platform crash handlers, and registers [NanoRouteObserver]
 /// for automated screen tracking.
-class NanoApp extends StatelessWidget {
+class NanoApp extends StatefulWidget {
   /// Creates a [NanoApp] instance.
   const NanoApp({
     this.router,
@@ -174,21 +175,24 @@ class NanoApp extends StatelessWidget {
   List<NavigatorObserver> _resolveObservers(
     List<NavigatorObserver> routerObservers,
     List<NavigatorObserver> appObservers,
+    NanoPageObserver pageObserver,
   ) {
-    final combined = [...routerObservers, ...appObservers];
+    final combined = [...routerObservers, ...appObservers, pageObserver];
     if (autoInjectRouteObserver &&
         (NanoTelemetry.instance.hasAnalyticsObservers ||
             NanoTelemetry.instance.hasCrashObservers)) {
       final hasRouteObserver = combined.any((o) => o is NanoRouteObserver);
       if (!hasRouteObserver) {
-        combined.add(NanoRouteObserver());
+        combined.add(NanoRouteObserver(trackArguments: false));
       }
     }
     return combined;
   }
 
   @override
-  Widget build(BuildContext context) {
+  State<NanoApp> createState() => _NanoAppState();
+
+  Widget _build(NanoPageObserver pageObserver) {
     final effectiveRouter = router;
 
     if (autoWireCrashHandlers && NanoTelemetry.instance.hasCrashObservers) {
@@ -201,6 +205,7 @@ class NanoApp extends StatelessWidget {
         navigatorKey: NanoRouter.navigatorKey,
         initialRoute: effectiveRouter.initialRoute,
         onGenerateRoute: effectiveRouter.onGenerateRoute,
+        onGenerateInitialRoutes: effectiveRouter.onGenerateInitialRoutes,
         title: title,
         onGenerateTitle: onGenerateTitle,
         theme: theme,
@@ -227,6 +232,7 @@ class NanoApp extends StatelessWidget {
         navigatorObservers: _resolveObservers(
           effectiveRouter.observers,
           navigatorObservers,
+          pageObserver,
         ),
       );
     }
@@ -257,7 +263,38 @@ class NanoApp extends StatelessWidget {
       restorationScopeId: restorationScopeId,
       scrollBehavior: scrollBehavior,
       builder: builder,
-      navigatorObservers: _resolveObservers(const [], navigatorObservers),
+      navigatorObservers: _resolveObservers(
+        const [],
+        navigatorObservers,
+        pageObserver,
+      ),
     );
   }
+}
+
+class _NanoAppState extends State<NanoApp> with WidgetsBindingObserver {
+  final NanoPageObserver _pageObserver = NanoPageObserver();
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  /// Flutter would open the link right away, without waiting for the sign-in.
+  @override
+  Future<bool> didPushRouteInformation(RouteInformation information) async {
+    if (widget.router == null) return false;
+    NanoRouter.openDeepLink('${information.uri}');
+    return true;
+  }
+
+  @override
+  Widget build(BuildContext context) => widget._build(_pageObserver);
 }

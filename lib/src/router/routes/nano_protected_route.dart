@@ -18,5 +18,10 @@ class NanoProtectedRoute extends NanoRouteGuard {
 
   /// Evaluates whether the user has access to view routes wrapped by this
   /// guard.
-  final bool Function(BuildContext context, NanoRouteArgs args) hasAccess;
+  ///
+  /// - `true`: opens the page.
+  /// - `false`: goes to [redirectTo].
+  /// - `null`: the app is still checking the user. The page never opens; the
+  ///   one below stays on screen, and a deep link waits for the answer.
+  final bool? Function(BuildContext context, NanoRouteArgs args) hasAccess;
 }

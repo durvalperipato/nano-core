@@ -19,6 +19,19 @@ class _UsersPageState extends NanoStatePage<UsersPage, UsersController> {
   @override
   NanoInjections get injections => UsersInjections();
 
+  final TextEditingController _searchField = TextEditingController();
+
+  @override
+  void dispose() {
+    _searchField.dispose();
+    super.dispose();
+  }
+
+  void _showEveryone() {
+    _searchField.clear();
+    controller.fetchUsers();
+  }
+
   @override
   Widget build(BuildContext context) {
     return NanoScaffold<UsersState, NanoMessageKey>(
@@ -37,7 +50,7 @@ class _UsersPageState extends NanoStatePage<UsersPage, UsersController> {
           IconButton(
             icon: const Icon(Icons.refresh),
             tooltip: 'Reload Users',
-            onPressed: controller.fetchUsers,
+            onPressed: _showEveryone,
           ),
         ],
       ),
@@ -49,12 +62,13 @@ class _UsersPageState extends NanoStatePage<UsersPage, UsersController> {
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
               child: TextField(
+                controller: _searchField,
                 decoration: InputDecoration(
                   hintText: 'Search by name (NanoSearchRepository)...',
                   prefixIcon: const Icon(Icons.search),
                   suffixIcon: IconButton(
                     icon: const Icon(Icons.clear),
-                    onPressed: () => controller.fetchUsers(),
+                    onPressed: _showEveryone,
                   ),
                   filled: true,
                   border: OutlineInputBorder(
@@ -85,7 +99,7 @@ class _UsersPageState extends NanoStatePage<UsersPage, UsersController> {
                           const Text('No users match this filter.'),
                           const SizedBox(height: 12),
                           ElevatedButton(
-                            onPressed: controller.fetchUsers,
+                            onPressed: _showEveryone,
                             child: const Text('Reset Filter'),
                           ),
                         ],

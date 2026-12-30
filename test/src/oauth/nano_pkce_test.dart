@@ -48,5 +48,40 @@ void main() {
       expect(str2, isNotEmpty);
       expect(str2.length, greaterThan(str1.length));
     });
+
+    test('createChallenge matches the S256 vector of RFC 7636', () {
+      expect(
+        NanoPkce.createChallenge('dBjftJeZ4CVP-mB92K27uhbUJU1p1r_wW1gFWFOEjXk'),
+        'E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM',
+      );
+    });
+
+    test('createChallenge hashes a 1 MB input', () {
+      expect(
+        NanoPkce.createChallenge('a' * 1000000),
+        'zcduXJkU-5KBocfihNc-Z_GAmkiklyAOBG05zMcRLNA',
+      );
+    });
+
+    test('generate rejects a verifier outside 32 to 96 bytes', () {
+      expect(() => NanoPkce.generate(verifierEntropy: 31), throwsRangeError);
+      expect(() => NanoPkce.generate(verifierEntropy: 97), throwsRangeError);
+      expect(
+        NanoPkce.generate(verifierEntropy: 96).codeVerifier,
+        hasLength(128),
+      );
+    });
+
+    test('generate rejects a state below 16 bytes', () {
+      expect(() => NanoPkce.generate(stateEntropy: 15), throwsRangeError);
+      expect(NanoPkce.generate(stateEntropy: 16).state, hasLength(22));
+    });
+
+    test('generate rejects a nonce below 16 bytes', () {
+      expect(
+        () => NanoPkce.generate(includeNonce: true, nonceEntropy: 15),
+        throwsRangeError,
+      );
+    });
   });
 }

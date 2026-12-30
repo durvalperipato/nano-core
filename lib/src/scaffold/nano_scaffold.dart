@@ -13,6 +13,7 @@ import '../state/nano_message_key.dart';
 import '../state/nano_state.dart';
 import '../state/nano_state_observable.dart';
 import '../state/nano_view_state.dart';
+import 'internal/nano_return_listener.dart';
 import 'widgets/nano_scaffold_builder.dart';
 
 /// [NanoScaffold] is the reactive base page layout structure in nano-core.
@@ -45,6 +46,7 @@ import 'widgets/nano_scaffold_builder.dart';
 /// - Customizable [loadingWidget] overlay when the state is [LoadingState].
 /// - Reactive [connectivity] observation with [connectivityBuilder] and
 ///   [onConnectivityChanged] hook.
+/// - [onReturnToPage] to refresh the page when the user comes back to it.
 class NanoScaffold<
   ViewState extends NanoViewState,
   MessageKey extends NanoMessageKey
@@ -74,6 +76,7 @@ class NanoScaffold<
     this.listener,
     this.autoNavigate = true,
     this.onNavigate,
+    this.onReturnToPage,
     super.key,
   });
 
@@ -163,6 +166,16 @@ class NanoScaffold<
   /// - Return `false` to delegate execution to default [autoNavigate].
   final bool Function(BuildContext context, NanoNavigationEvent event)?
   onNavigate;
+
+  /// Called when the user comes back to this page because the page opened
+  /// above it closed, no matter who opened it: a tap, the controller or a
+  /// deep link. Dialogs, bottom sheets and returning to the app from the
+  /// background do not call it.
+  ///
+  /// Use it to refresh the page. Do not also wait for the navigation to end,
+  /// or the page refreshes twice.
+  /// It needs `NanoApp` at the root of the app.
+  final VoidCallback? onReturnToPage;
 
   /// Main page content builder, receiving current context and [NanoState].
   final Widget Function(BuildContext context, NanoState<ViewState> state)
@@ -259,6 +272,12 @@ class _NanoScaffoldState<
     }
   }
 
+  /// The message of [key], or [fallback] when it is `null` or empty.
+  String _messageOf(NanoMessageKey? key, String? fallback) {
+    final message = key?.message(context) ?? '';
+    return message.trim().isNotEmpty ? message : fallback ?? '';
+  }
+
   void _onStateChanged() {
     final controller = widget.controller;
     if (controller == null) return;
@@ -274,8 +293,7 @@ class _NanoScaffoldState<
       if (widget.onCustomError != null) {
         widget.onCustomError!(typedKey);
       } else {
-        final message =
-            key?.message(context) ?? widget.defaultErrorMessage ?? '';
+        final message = _messageOf(key, widget.defaultErrorMessage);
         if (message.trim().isNotEmpty) {
           NanoToast.showError(context, message);
         }
@@ -285,8 +303,7 @@ class _NanoScaffoldState<
       if (widget.onCustomWarning != null) {
         widget.onCustomWarning!(typedKey);
       } else {
-        final message =
-            key?.message(context) ?? widget.defaultWarningMessage ?? '';
+        final message = _messageOf(key, widget.defaultWarningMessage);
         if (message.trim().isNotEmpty) {
           NanoToast.showWarning(context, message);
         }
@@ -316,19 +333,22 @@ class _NanoScaffoldState<
   @override
   Widget build(BuildContext context) {
     final state = widget.controller?.state ?? InitialState<ViewState>();
-    return NanoScaffoldBuilder<ViewState>(
-      state: state,
-      header: widget.header,
-      headerHeight: widget.headerHeight,
-      drawer: widget.drawer,
-      footer: widget.footer,
-      floatingActionButton: widget.floatingActionButton,
-      floatingActionButtonLocation: widget.floatingActionButtonLocation,
-      backgroundColor: widget.backgroundColor,
-      resizeToAvoidBottomInset: widget.resizeToAvoidBottomInset,
-      loadingWidget: widget.loadingWidget,
-      connectivityWidget: _buildConnectivityWidget(),
-      builder: widget.builder,
+    return NanoReturnListener(
+      onReturnToPage: widget.onReturnToPage,
+      child: NanoScaffoldBuilder<ViewState>(
+        state: state,
+        header: widget.header,
+        headerHeight: widget.headerHeight,
+        drawer: widget.drawer,
+        footer: widget.footer,
+        floatingActionButton: widget.floatingActionButton,
+        floatingActionButtonLocation: widget.floatingActionButtonLocation,
+        backgroundColor: widget.backgroundColor,
+        resizeToAvoidBottomInset: widget.resizeToAvoidBottomInset,
+        loadingWidget: widget.loadingWidget,
+        connectivityWidget: _buildConnectivityWidget(),
+        builder: widget.builder,
+      ),
     );
   }
 }

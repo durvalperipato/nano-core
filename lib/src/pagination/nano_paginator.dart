@@ -175,8 +175,12 @@ class NanoPaginator<T> extends ChangeNotifier {
     await goToPage(currentPage - 1);
   }
 
-  /// Navigates to the next page.
-  Future<void> nextPage() => loadNextPage();
+  /// Navigates to the next page if available, replacing the current [items].
+  /// Use [loadNextPage] to append them instead (infinite scroll).
+  Future<void> nextPage() async {
+    if (!_hasNext) return;
+    await goToPage(currentPage + 1);
+  }
 
   void _handleResponse(dynamic response, {required bool isNextPage}) {
     List<T> newItems;

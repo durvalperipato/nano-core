@@ -30,24 +30,6 @@ abstract final class NanoEnvironment {
     'ENV',
     defaultValue: isProduction ? 'production' : 'development',
   );
-
-  /// Retrieves a compile-time string environment variable.
-  static String getString(String key, {String defaultValue = ''}) =>
-      String.fromEnvironment(key, defaultValue: defaultValue);
-
-  /// Retrieves a compile-time boolean environment variable.
-  static bool getBool(String key, {bool defaultValue = false}) =>
-      bool.fromEnvironment(key, defaultValue: defaultValue);
-
-  /// Retrieves a compile-time integer environment variable.
-  static int getInt(String key, {int defaultValue = 0}) =>
-      int.fromEnvironment(key, defaultValue: defaultValue);
-
-  /// Retrieves a compile-time double environment variable.
-  static double getDouble(String key, {double defaultValue = 0.0}) {
-    final value = String.fromEnvironment(key);
-    return double.tryParse(value) ?? defaultValue;
-  }
 }
 
 /// A concise alias for [NanoEnvironment].

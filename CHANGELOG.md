@@ -5,6 +5,67 @@ All notable changes to the `nano_core` project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## 2.0.0 (2026-12-30)
+
+### Breaking Changes
+- **`NanoAuthRepository` constructor**: No longer `const`, because the repository now keeps the signed-in user. Migration: remove `const` from the constructor of your repository and from the places that create it.
+- **`NanoAuthRepository.restoreSession`**: Now loads the user, keeps it in `session` and is `@nonVirtual`. Migration: rename your override to `fetchSession`, remove its `isAuthenticated` check and keep calling `restoreSession()`. An override left as it was still runs, but `isSignedIn` never becomes `true`.
+- **`NanoAuthRepository<Session>`**: `Session` now extends `NanoEquatable` instead of `NanoEntity<dynamic>`. Your entities still work. Migration: where `NanoAuthRepository` is used without a type and the `id` of the user is read, write the type (e.g. `NanoAuthRepository<UserSession>`).
+- **`NanoAuthRepository.session`, `isSignedIn` & `fetchSession`**: New members that clash with members of your repository that have the same name and another type. Migration: rename yours.
+- **`NanoProtectedRoute.hasAccess`**: Now returns `bool?`. `null` means that the user is still being checked: the page does not open and a deep link waits for the answer. Functions that return `bool` still work. Migration: where your own code calls `hasAccess`, compare the answer with `== true`.
+- **Deep links denied by `NanoProtectedRoute`**: Now wait for the sign-in and open above the first page shown after it, instead of being lost. A link denied by an inner guard, such as a role, does not wait. Migration: remove the code that kept the link to open it after the sign-in, or the page may open twice.
+- **`NanoAuthRepository.storage`**: Now required. A repository created without it kept the tokens in the general `NanoStorage` of `GetIt`, unprotected, without any warning. Migration: write `required super.storage` in the constructor of your repository, pass a storage encrypted at rest and delete the old token keys from the general storage.
+- **`NanoAuthInterceptor` & full addresses**: The token now goes only to paths (e.g. `/orders`) and to the hosts of the new `allowedHosts`. It used to go to every address, other companies included, and a 401 from any of them cleared the session. Migration: if you call your own API with a full address, pass its host: `allowedHosts: ['api.example.com']`. The console names each host that got no token.
+- **`NanoPaginator.nextPage` & `NanoPaginationBar`**: "Next" replaces the current items, like "Previous", instead of appending to them. Migration: call `loadNextPage` to append.
+- **`NanoHttpLogInterceptor.logBody`**: Now defaults to `false`. Migration: pass `logBody: true` to see bodies again.
+- **`NanoPkce.generate`**: Throws a `RangeError` for a verifier outside 32 to 96 bytes (RFC 7636) or a state or nonce below 16 bytes, instead of generating weak values. Migration: remove `verifierEntropy`, `stateEntropy` and `nonceEntropy` from the call to use the safe defaults.
+- **`NanoRepository` endpoints**: `endpointGetById`, `endpointUpdate` and `endpointDelete` percent-encode the id and reject `.` and `..`, so an id taken from a deep link cannot reach another endpoint. Migration: override these methods if your ids contain `/` on purpose.
+- **`NanoRouteObserver` telemetry**: Screen views and breadcrumbs now carry the route template (`/product/:id`, or `/404` for unknown routes) instead of the requested URL, so ids and query tokens never reach analytics or crash reports. The observer injected by `NanoApp` no longer sends route arguments. Migration: update the dashboards that filter by the old names. In your own observer, pass `trackArguments: false` to stop sending arguments too.
+- **`NanoRouteArgs.get` & `has`**: Removed in favor of `pathParam`, `queryParam` and `as<T>()`. They mixed what the app sent with what the address said, so a link could fill in a page, such as the amount of a transfer. Migration: read the address with `pathParam`, the new `pathParamInt` or `queryParam`, and what comes from inside the app with `as<T>()`.
+- **`context.toTab`, `toSubView`, `closeSubView` & `currentTab`**: Removed in favor of `context.shell`. Migration: use `context.shell.selectTab`, `openSubView`, `closeSubView` and `currentTab`.
+- **`NanoResponsiveLayout.flex` layout parameters**: Removed in favor of `config`: `spacing`, `reverseOnMobile`, `mainAxisAlignment`, `mainAxisSize`, `crossAxisAlignment`, `textDirection`, `verticalDirection` and `textBaseline`. Migration: pass them in `config: NanoResponsiveFlexConfig(...)`. `reverseOnMobile: true` becomes `mobileConfig: NanoResponsiveFlexConfig(reverse: true)`.
+- **`NanoEnvironment.getString`, `getBool`, `getInt` & `getDouble`**: Removed in favor of Dart's own `const String.fromEnvironment(...)`, because they never saw `--dart-define` values in compiled apps. Migration: use `const String.fromEnvironment(...)` and its `bool` and `int` versions. For a `double`, use `double.tryParse(const String.fromEnvironment(...))`.
+
+### Added
+- **`NanoUserSession`**: Base class for the signed-in user, with the `roles` sent by the server and `hasRole`, `hasAllRoles` and `hasAnyRoles`. Roles only hide screens and buttons: the server must block the action.
+- **`NanoAuthRepository.session` & `isSignedIn`**: The signed-in user, kept in memory from `restoreSession` until `clearSession`. `isSignedIn` is `null` while a stored token was not checked yet. An answer that arrives after the sign-out is dropped, so one user never appears for the next.
+- **`NanoAuthRepository.fetchSession`**: Override it to ask the server for the user of the stored token.
+- **`NanoRouter.openDeepLink`**: Opens the address received in a push notification or QR code. The link waits for the sign-in, even when it arrives before the first screen.
+- **`NanoRouter` console messages**: The console now tells when no route matches an address, when an invalid deep link was ignored and when a page did not open because `hasAccess` returned `null`.
+- **`NanoScaffold.onReturnToPage`**: Called when the user comes back to a page because the one opened above it closed, even when a deep link opened it. Use it to refresh the page instead of waiting for `toNamed` to end.
+- **`NanoAuthInterceptor.refreshOnUnauthorized`**: Opt-in (`false` by default) renewal on 401: calls `NanoAuthRepository.refreshSession` once for concurrent failures and retries the failed request once with the new token. Requests matching `excludePaths` never trigger a renewal. A renewal refused by the server or a second 401 clears the session and calls `onUnauthorized`, as before. When the server fails or does not answer, the user stays signed in.
+- **`NanoAuthInterceptor.authRepositoryProvider`**: Lazy resolver for the active `NanoAuthRepository`, so concrete repository subtypes can be wired without circular construction dependencies or generic `GetIt` type misses.
+- **`NanoHttpClient.runInterceptors`**: Runs a request through all interceptors, including the 401 recovery, so a custom client only writes its transport.
+
+### Fixed
+- **`NanoCommand`**: Always transitions to the error state before invoking `onError`; previously, providing `onError` kept the command out of the error state.
+- **`NanoCommand` running again before the answer**: An old answer that arrives late no longer replaces the new one, as in a search while the user types. The command shows only the last run; `onSuccess` and `onError` still run for every one.
+- **`NanoCommand` after the page closes**: No longer throws "used after being disposed" in debug builds when the answer arrives.
+- **`NanoPkce` on the web**: `NanoPkceMethod.s256` no longer throws `Unsupported operation: Uint64 accessor not supported by dart2js` in apps compiled to JavaScript.
+- **`NanoAuthInterceptor.onUnauthorized`**: Concurrent 401s of the same session now call it once instead of once per request, with or without `refreshOnUnauthorized`. Requests still in flight after a manual logout no longer call it.
+- **`NanoHttpClient.addInterceptor`**: Now registers the interceptor. The base method did nothing, so clients that did not override it lost tokens and logs without any warning.
+- **`NanoAuthInterceptor`**: Logs a warning, once, when no `NanoAuthRepository` is found, instead of silently sending requests without a token.
+- **`NanoApp` initial route**: An `initialRoute` or deep link whose parent paths have no route (e.g. `/home` without `/`) no longer leaves an error page under the first screen.
+- **Deep links with the whole web address**: With the app closed, `https://app.com/orders/1` now opens above its parent pages, like `/orders/1`. It used to open alone, with no page to go back to.
+- **Invalid deep links**: With the app closed, an address that cannot be read, such as `/orders/%FF`, now opens `initialRoute` instead of a blank screen.
+- **Links opened with the app running**: Ids with `/` and query values with `&` now arrive whole. `/orders/a%2Fb` used to show the not-found page, and `?q=x%26y` arrived as `x`.
+- **`NanoLogger.onError`**: Now runs in release builds. It depended on `enabled`, which defaults to `kDebugMode` and now controls only the console output.
+- **`NanoInjections.initScope`**: When an async `binds` fails, throws its error and drops the scope instead of waiting forever.
+- **`NanoScaffold`**: A message key that produces an empty text now shows `defaultErrorMessage` or `defaultWarningMessage`, as documented.
+- **`NanoRepository` telemetry**: Failed `create`, `update` and `delete` requests now leave a breadcrumb, like `getAll` and `getById`.
+- **`NanoDataStrategy.raw`**: Reads the pagination headers (`x-total-count`, `x-page`, `x-total-pages`) from clients that give a list of values, such as Dio's `headers.map`, instead of dropping the total and the page numbers.
+
+### Security
+- **Auth tokens**: Access and refresh tokens are credentials and belong in a storage encrypted at rest, apart from general preferences. Tokens left in the general storage by older versions should be deleted, not migrated, so users sign in again with fresh tokens.
+- **`NanoAuthRepository.clearSession`**: Also empties the `NanoCache` registered in `GetIt` (on logout and when a 401 clears the session), so responses cached for one user never reach the next. A cache passed straight to a repository must be cleared by the app.
+- **README**: The storage and dependency injection examples no longer keep auth tokens in `SharedPreferences`; they pass a storage encrypted at rest to `AuthRepository`.
+- **`NanoPaginatedListView`**: The default error view shows a generic message instead of the raw exception, which could expose internal hosts and server text. The error is still available in `errorBuilder` and `NanoPaginator.error`.
+- **`NanoHttpLogInterceptor`**: `logBody` also covers error bodies. Passwords, tokens, secrets, cookies and API keys are masked in headers, query parameters, URLs and bodies.
+- **`NanoOAuth.buildAuthorizationUri`**: `extraParameters` no longer replaces `state`, the PKCE challenge or any parameter set by the other arguments, and the query already in `authorizationEndpoint` is kept.
+- **`NanoRepository` telemetry**: Breadcrumbs and parse error reasons carry the base `endpoint`, the error type and the status code, never the id in the path or the server text.
+- **`NanoErrorPage`**: The default page no longer shows the requested path, which a deep link could use to display a fake message. The path is still available in `errorBuilder`.
+- **`NanoAuthInterceptor` late 401s**: A 401 that arrives after its session ended no longer clears the session of the next login, nor sends the old request again with the new token when `refreshOnUnauthorized` is on. Signing out during a renewal no longer signs the user back in.
+
 ## 1.2.0 (2026-11-18)
 
 ### Added
