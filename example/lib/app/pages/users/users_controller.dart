@@ -19,21 +19,22 @@ class UsersController extends NanoController<UsersState> {
   }
 
   /// Fetches all users from the repository.
-  Future<void> fetchUsers() async {
-    execute(() async {
-      final result = await userRepository.getAll();
-      return UsersState(users: result.items);
-    });
-  }
+  Future<void> fetchUsers() => execute(
+    userRepository.getAll,
+    onSuccess: (result) => emitLoaded(UsersState(users: result.items)),
+  );
 
   /// Searches users using the typed [MockUserFilter].
-  Future<void> searchUsers(String query) async {
-    execute(() async {
-      final filter = MockUserFilter(
-        name: query.trim().isNotEmpty ? query.trim() : null,
-      );
-      final result = await userRepository.searchAll(filter);
-      return UsersState(users: result.items);
-    });
+  ///
+  /// It runs only when the user submits the text. A search on every keystroke
+  /// must use a `NanoCommand`, which ignores the answers that arrive late.
+  Future<void> searchUsers(String query) {
+    final name = query.trim();
+    return execute(
+      () => userRepository.searchAll(
+        MockUserFilter(name: name.isNotEmpty ? name : null),
+      ),
+      onSuccess: (result) => emitLoaded(UsersState(users: result.items)),
+    );
   }
 }

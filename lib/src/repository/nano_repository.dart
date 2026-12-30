@@ -7,6 +7,7 @@ import '../cache/nano_cache_policy.dart';
 import '../entity/nano_entity.dart';
 import '../extensions/nano_http_response_extension.dart';
 import '../http/nano_http_client.dart';
+import '../http/nano_http_error.dart';
 import '../pagination/nano_paginated_result.dart';
 import '../pagination/nano_pagination.dart';
 import '../strategy/nano_data_strategy.dart';
@@ -71,17 +72,31 @@ abstract class NanoRepository<Entity extends NanoEntity<Id>, Id> {
   /// Builds the endpoint URL path used for [getAll]. Defaults to [endpoint].
   String endpointGetAll() => endpoint;
 
-  /// Builds the endpoint URL path used for [getById]. Defaults to `$endpoint/$id`.
-  String endpointGetById(Id id) => '$endpoint/$id';
+  /// Builds the endpoint URL path used for [getById]. Defaults to
+  /// `$endpoint/$id`, with the id percent-encoded.
+  String endpointGetById(Id id) => _endpointWithId(id);
 
   /// Builds the endpoint URL path used for [create]. Defaults to [endpoint].
   String endpointCreate(Entity entity) => endpoint;
 
-  /// Builds the endpoint URL path used for [update]. Defaults to `$endpoint/${entity.id}`.
-  String endpointUpdate(Entity entity) => '$endpoint/${entity.id}';
+  /// Builds the endpoint URL path used for [update]. Defaults to
+  /// `$endpoint/${entity.id}`, with the id percent-encoded.
+  String endpointUpdate(Entity entity) => _endpointWithId(entity.id);
 
-  /// Builds the endpoint URL path used for [delete]. Defaults to `$endpoint/$id`.
-  String endpointDelete(Id id) => '$endpoint/$id';
+  /// Builds the endpoint URL path used for [delete]. Defaults to
+  /// `$endpoint/$id`, with the id percent-encoded.
+  String endpointDelete(Id id) => _endpointWithId(id);
+
+  /// Keeps [id] as a single path segment: an id from outside (e.g. a deep
+  /// link) must not reach another endpoint. `.` and `..` survive encoding, so
+  /// they are rejected.
+  String _endpointWithId(Id? id) {
+    final segment = '$id';
+    if (segment == '.' || segment == '..') {
+      throw ArgumentError.value(id, 'id', 'Not a valid path segment');
+    }
+    return '$endpoint/${Uri.encodeComponent(segment)}';
+  }
 
   /// The adapter used to deserialize [Entity] from JSON.
   final NanoReadAdapter<Entity> adapter;
@@ -102,19 +117,35 @@ abstract class NanoRepository<Entity extends NanoEntity<Id>, Id> {
   void invalidateCache({String? prefix}) =>
       cache?.clear(prefix: prefix ?? endpoint);
 
-  T _safeParse<T>(
-    T Function() parse, {
-    required String action,
-    String? path,
-  }) {
+  /// Leaves a breadcrumb without the id or the server text, which may hold
+  /// personal data.
+  void _logFailure(String action, Object error) {
+    final reason = error is NanoHttpError
+        ? 'NanoHttpError(statusCode: ${error.statusCode})'
+        : '${error.runtimeType}';
+    NanoTelemetry.log(
+      'Repo [$runtimeType]: $action failed at $endpoint: $reason',
+    );
+  }
+
+  /// Runs [request] and leaves a breadcrumb if it fails.
+  Future<T> _logged<T>(String action, Future<T> Function() request) async {
+    try {
+      return await request();
+    } catch (e) {
+      _logFailure(action, e);
+      rethrow;
+    }
+  }
+
+  T _safeParse<T>(T Function() parse, {required String action}) {
     try {
       return parse();
     } catch (e, s) {
-      final location = path != null ? ' at $path' : '';
       NanoTelemetry.recordError(
         e,
         s,
-        reason: 'Failed to parse $Entity $action in $runtimeType$location',
+        reason: 'Failed to parse $Entity $action in $runtimeType at $endpoint',
       );
       rethrow;
     }
@@ -161,7 +192,6 @@ abstract class NanoRepository<Entity extends NanoEntity<Id>, Id> {
           );
         },
         action: 'paginated payload',
-        path: path,
       );
     }
 
@@ -202,7 +232,7 @@ abstract class NanoRepository<Entity extends NanoEntity<Id>, Id> {
           return parseResult(cached, null);
         }
       }
-      NanoTelemetry.log('Repo [$runtimeType]: getAll failed at $path: $e');
+      _logFailure('getAll', e);
       rethrow;
     }
   }
@@ -248,7 +278,6 @@ abstract class NanoRepository<Entity extends NanoEntity<Id>, Id> {
       final entity = _safeParse(
         () => adapter.fromMap(data),
         action: 'from response',
-        path: path,
       );
       return entity;
     } catch (e) {
@@ -258,12 +287,11 @@ abstract class NanoRepository<Entity extends NanoEntity<Id>, Id> {
           final cachedEntity = _safeParse(
             () => adapter.fromMap(cached),
             action: 'from cache',
-            path: path,
           );
           return cachedEntity;
         }
       }
-      NanoTelemetry.log('Repo [$runtimeType]: getById failed at $path: $e');
+      _logFailure('getById', e);
       rethrow;
     }
   }
@@ -285,11 +313,14 @@ abstract class NanoRepository<Entity extends NanoEntity<Id>, Id> {
         'Cannot create entity without a NanoWriteAdapter or NanoAdapter',
       );
     }
-    final response = await client.post<Map<String, dynamic>>(
-      path,
-      data: encoder.toMap(entity),
-      queryParameters: queryParameters,
-      headers: headers,
+    final response = await _logged(
+      'create',
+      () => client.post<Map<String, dynamic>>(
+        path,
+        data: encoder.toMap(entity),
+        queryParameters: queryParameters,
+        headers: headers,
+      ),
     );
 
     invalidateCache();
@@ -302,7 +333,6 @@ abstract class NanoRepository<Entity extends NanoEntity<Id>, Id> {
     return _safeParse(
       () => adapter.fromMap(data),
       action: 'create response',
-      path: path,
     );
   }
 
@@ -323,11 +353,14 @@ abstract class NanoRepository<Entity extends NanoEntity<Id>, Id> {
         'Cannot update entity without a NanoWriteAdapter or NanoAdapter',
       );
     }
-    final response = await client.put<Map<String, dynamic>>(
-      path,
-      data: encoder.toMap(entity),
-      queryParameters: queryParameters,
-      headers: headers,
+    final response = await _logged(
+      'update',
+      () => client.put<Map<String, dynamic>>(
+        path,
+        data: encoder.toMap(entity),
+        queryParameters: queryParameters,
+        headers: headers,
+      ),
     );
 
     invalidateCache();
@@ -340,7 +373,6 @@ abstract class NanoRepository<Entity extends NanoEntity<Id>, Id> {
     return _safeParse(
       () => adapter.fromMap(data),
       action: 'update response',
-      path: path,
     );
   }
 
@@ -352,10 +384,13 @@ abstract class NanoRepository<Entity extends NanoEntity<Id>, Id> {
     Map<String, String>? headers,
   }) async {
     final path = endpointDelete(id);
-    final response = await client.delete<dynamic>(
-      path,
-      queryParameters: queryParameters,
-      headers: headers,
+    final response = await _logged(
+      'delete',
+      () => client.delete<dynamic>(
+        path,
+        queryParameters: queryParameters,
+        headers: headers,
+      ),
     );
 
     if (response.isSuccess) {

@@ -91,11 +91,10 @@ abstract final class NanoSha256 {
     final padded = Uint8List(paddedLength)..setRange(0, bytes.length, bytes);
     padded[bytes.length] = 0x80;
 
-    ByteData.sublistView(
-      padded,
-    ).setUint64(paddedLength - 8, bitLength);
-
-    final view = ByteData.sublistView(padded);
+    // Two 32-bit writes: dart2js does not support setUint64.
+    final view = ByteData.sublistView(padded)
+      ..setUint32(paddedLength - 8, bitLength ~/ 0x100000000)
+      ..setUint32(paddedLength - 4, bitLength & 0xffffffff);
     final w = Uint32List(64);
 
     for (var i = 0; i < paddedLength; i += 64) {

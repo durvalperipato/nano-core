@@ -145,5 +145,22 @@ void main() {
       expect(entries.length, equals(2));
       expect(entries.last.level, equals(NanoLogLevel.error));
     });
+
+    test('onError runs with the console output disabled', () {
+      final entries = <NanoLogEntry>[];
+      final printed = <String>[];
+      NanoLogger.init(
+        enabled: false,
+        filter: const NanoLogFilter.onlyErrors(),
+        customPrinter: printed.add,
+        onError: entries.add,
+      );
+
+      NanoLogger.warning('Filtered out');
+      NanoLogger.error('Error message');
+
+      expect(entries.single.level, NanoLogLevel.error);
+      expect(printed, isEmpty);
+    });
   });
 }

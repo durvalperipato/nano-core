@@ -1,23 +1,35 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:nano_core/nano_core.dart';
-import '../../core/routes/app_route_names.dart';
+import 'login_controller.dart';
+import 'login_injections.dart';
+import 'login_messages.dart';
+import 'login_state.dart';
 
 /// Login page demonstrating authentication redirects and protected routes.
-class LoginPage extends StatelessWidget {
+class LoginPage extends StatefulWidget {
   /// Creates a [LoginPage] widget.
   const LoginPage({super.key});
 
   @override
+  State<LoginPage> createState() => _LoginPageState();
+}
+
+class _LoginPageState extends NanoStatePage<LoginPage, LoginController> {
+  @override
+  NanoInjections get injections => const LoginInjections();
+
+  @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(
+    return NanoScaffold<LoginState, LoginMessages>(
+      controller: controller,
+      header: (context, _) => AppBar(
         title: const Text('Authentication'),
         leading: IconButton(
           icon: const Icon(Icons.arrow_back),
           onPressed: () => context.back(),
         ),
       ),
-      body: Center(
+      builder: (context, _) => Center(
         child: SingleChildScrollView(
           padding: const EdgeInsets.all(24),
           child: ConstrainedBox(
@@ -65,16 +77,17 @@ class LoginPage extends StatelessWidget {
                     const SizedBox(height: 24),
                     SizedBox(
                       width: double.infinity,
-                      child: ElevatedButton.icon(
-                        onPressed: () {
-                          NanoToast.showSuccess(
-                            context,
-                            'Simulated login successful!',
-                          );
-                          context.toReplacementNamed(AppRouteNames.showcase);
-                        },
-                        icon: const Icon(Icons.login),
-                        label: const Text('Simulate Login & Return'),
+                      child: NanoCommandBuilder<void>(
+                        command: controller.signInCommand,
+                        builder: (context, state) => ElevatedButton.icon(
+                          onPressed: state is LoadingState
+                              ? null
+                              : controller.signInCommand.run,
+                          icon: const Icon(Icons.login),
+                          label: Text(
+                            state is LoadingState ? 'Signing in...' : 'Sign In',
+                          ),
+                        ),
                       ),
                     ),
                   ],

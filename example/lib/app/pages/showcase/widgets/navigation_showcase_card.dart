@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:nano_core/nano_core.dart';
+import '../../../core/routes/app_paths.dart';
 import '../../../core/routes/app_route_names.dart';
 import 'section_header.dart';
 
@@ -50,6 +51,15 @@ class NavigationShowcaseCard extends StatelessWidget {
                   onPressed: () => context.toNamed(AppRouteNames.admin),
                   icon: const Icon(Icons.lock_outline),
                   label: const Text('Group Route (/admin/panel -> /login)'),
+                ),
+                // Like a push notification: it waits for the sign-in and opens
+                // after it.
+                OutlinedButton.icon(
+                  onPressed: () => NanoRouter.openDeepLink(
+                    '${AppPaths.admin}${AppPaths.panel}',
+                  ),
+                  icon: const Icon(Icons.notifications_outlined),
+                  label: const Text('Protected Deep Link'),
                 ),
                 OutlinedButton.icon(
                   onPressed: () => context.toNamed('/nao-existe'),

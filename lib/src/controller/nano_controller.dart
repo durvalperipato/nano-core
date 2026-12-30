@@ -147,6 +147,10 @@ abstract class NanoController<ViewState extends NanoViewState>
   /// Optionally toggles [emitLoadingOnRequest] (defaults to `true`),
   /// and invokes [onSuccess] with the action result.
   /// If an exception occurs, invokes [onError] or updates state to `error`.
+  ///
+  /// Every answer reaches [onSuccess], even one that arrives late. For what can
+  /// run again, such as a search or a refresh, use [nanoCommand0] or
+  /// [nanoCommand1].
   Future<void> execute<T>(
     Future<T> Function() action, {
     bool emitLoadingOnRequest = true,

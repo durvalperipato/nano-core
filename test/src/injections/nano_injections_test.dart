@@ -24,6 +24,26 @@ class AsyncScopeInjections extends NanoInjections {
   }
 }
 
+class FailingScopeInjections extends NanoInjections {
+  FailingScopeInjections() : super(scope: 'failing_scope');
+
+  bool fails = true;
+
+  @override
+  Future<void> binds(GetIt i) async {
+    await Future<void>.delayed(Duration.zero);
+    if (fails) throw StateError('no connection');
+    i.registerSingleton<ServiceA>(ServiceA());
+  }
+}
+
+class FailingSyncScopeInjections extends NanoInjections {
+  const FailingSyncScopeInjections() : super(scope: 'failing_sync_scope');
+
+  @override
+  void binds(GetIt i) => throw StateError('no connection');
+}
+
 void main() {
   group('NanoInjections', () {
     tearDown(() async {
@@ -65,6 +85,29 @@ void main() {
 
       injections.dropScope();
       await Future<void>.delayed(Duration.zero);
+    });
+
+    test('a failed async binds throws, drops the scope and can be retried',
+        () async {
+      final injections = FailingScopeInjections();
+
+      await expectLater(
+        injections().timeout(const Duration(seconds: 2)),
+        throwsStateError,
+      );
+      expect(GetIt.I.hasScope('failing_scope'), isFalse);
+
+      injections.fails = false;
+      await injections();
+      expect(GetIt.I.isRegistered<ServiceA>(), isTrue);
+    });
+
+    test('a failed sync binds throws and drops the scope', () async {
+      await expectLater(
+        const FailingSyncScopeInjections()(),
+        throwsStateError,
+      );
+      expect(GetIt.I.hasScope('failing_sync_scope'), isFalse);
     });
   });
 }
