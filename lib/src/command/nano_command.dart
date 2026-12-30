@@ -3,6 +3,9 @@ import '../state/nano_state.dart';
 
 /// Base abstract class for encapsulated commands extending
 /// [ValueNotifier] holding [NanoState].
+///
+/// When it runs again before the answer, [value] shows only the last run.
+/// [onSuccess] and [onError] still run for every one.
 abstract class NanoCommand<Output> extends ValueNotifier<NanoState<Output>> {
   /// Creates a [NanoCommand] initializing with default [NanoState].
   NanoCommand({this.onSuccess, this.onError, this.emitLoadingOnRequest = true})
@@ -17,16 +20,34 @@ abstract class NanoCommand<Output> extends ValueNotifier<NanoState<Output>> {
   /// Whether to emit a [LoadingState] when the action starts.
   final bool emitLoadingOnRequest;
 
+  /// Identifies each run, so that an old answer never replaces a new one.
+  int _lastRunId = 0;
+  bool _isDisposed = false;
+
   Future<void> _run(Future<Output> Function() action) async {
-    if (emitLoadingOnRequest) value = value.toLoading();
+    final runId = ++_lastRunId;
+    if (emitLoadingOnRequest) _show(value.toLoading(), runId);
     try {
       final result = await action();
-      value = value.toLoaded(result);
+      _show(value.toLoaded(result), runId);
       onSuccess?.call(result);
     } catch (e) {
-      value = value.toError();
+      _show(value.toError(), runId);
       onError?.call(e);
     }
+  }
+
+  /// Shows [state], unless the command ran again or was disposed meanwhile.
+  void _show(NanoState<Output> state, int runId) {
+    final isOldAnswer = runId != _lastRunId;
+    if (_isDisposed || isOldAnswer) return;
+    value = state;
+  }
+
+  @override
+  void dispose() {
+    _isDisposed = true;
+    super.dispose();
   }
 }
 

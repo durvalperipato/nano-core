@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:nano_core/nano_core.dart';
+import '../../auth/auth_repository.dart';
 import '../../mocks/mock_models.dart';
 import '../../pages/login/login_page.dart';
 import '../../pages/shell_demo/shell_demo_page.dart';
@@ -66,7 +67,8 @@ final appRouter = NanoRouter(
 
     // Protected area with route guard wrapping admin routes:
     NanoProtectedRoute(
-      hasAccess: (context, args) => false,
+      // null while the user is being checked: the deep link waits.
+      hasAccess: (context, args) => GetIt.I<AuthRepository>().isSignedIn,
       redirectTo: AppRouteNames.login,
       routes: [
         NanoGroupRoute(
@@ -75,8 +77,9 @@ final appRouter = NanoRouter(
             NanoRoute(
               name: AppRouteNames.admin,
               path: AppPaths.panel,
-              builder: (context, args) => const Scaffold(
-                body: Center(child: Text('Admin Secret Area')),
+              builder: (context, args) => Scaffold(
+                appBar: AppBar(title: const Text('Admin Panel')),
+                body: const Center(child: Text('Admin Secret Area')),
               ),
             ),
           ],

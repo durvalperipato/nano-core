@@ -10,15 +10,11 @@ class SessionUser extends NanoEntity<String> {
 }
 
 class TestAuthRepository extends NanoAuthRepository<SessionUser> {
-  TestAuthRepository({super.storage});
+  TestAuthRepository({required super.storage});
 
   @override
-  Future<SessionUser?> restoreSession() async {
-    if (isAuthenticated) {
-      return const SessionUser(id: 'user_1', email: 'test@example.com');
-    }
-    return null;
-  }
+  Future<SessionUser?> fetchSession() async =>
+      const SessionUser(id: 'user_1', email: 'test@example.com');
 }
 
 class MemoryStorage extends NanoStorage {
@@ -85,16 +81,6 @@ void main() {
       await repo.logout();
       expect(repo.isAuthenticated, isFalse);
     });
-
-    test('saveToken throws StateError when NanoStorage is missing', () async {
-      await GetIt.I.reset();
-      final unconfiguredRepo = TestAuthRepository();
-
-      expect(
-        () => unconfiguredRepo.saveToken('orphan_jwt'),
-        throwsA(isA<StateError>()),
-      );
-    });
   });
 
   group('NanoAuthRepository token storage', () {
@@ -132,28 +118,6 @@ void main() {
         'refresh',
       );
       expect(warnings, isEmpty);
-    });
-
-    test('saveToken falls back to the GetIt storage and warns', () {
-      final general = MemoryStorage();
-      GetIt.I.registerSingleton<NanoStorage>(general);
-
-      TestAuthRepository().saveToken('jwt');
-
-      expect(
-        general.get<String>(NanoAuthRepository.defaultTokenStorageKey),
-        'jwt',
-      );
-      expect(warnings, hasLength(1));
-      expect(warnings.single.level, NanoLogLevel.warning);
-      expect(warnings.single.tag, 'NanoAuthRepository');
-      expect(
-        warnings.single.message,
-        allOf(
-          contains(NanoAuthRepository.defaultTokenStorageKey),
-          contains(NanoAuthRepository.defaultRefreshTokenStorageKey),
-        ),
-      );
     });
 
     test('injected storage wins over the GetIt storage', () {

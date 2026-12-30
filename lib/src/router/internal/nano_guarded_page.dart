@@ -21,6 +21,9 @@ class NanoGuardedPage extends StatelessWidget {
     required this.args,
     required this.guards,
     required this.nameToPathMap,
+    required this.initialRoute,
+    required this.onShown,
+    this.onDeepLinkMustWait,
     super.key,
   });
 
@@ -39,13 +42,58 @@ class NanoGuardedPage extends StatelessWidget {
   /// Route name-to-path resolution mapping.
   final Map<String, String> nameToPathMap;
 
+  /// The page that stays on screen while the access is unknown.
+  final String initialRoute;
+
+  /// Called when this page is the one on screen.
+  final void Function(BuildContext context, NanoGuardedPage page) onShown;
+
+  /// Called with the guard that stopped a deep link, which has to wait for it.
+  final ValueChanged<NanoProtectedRoute>? onDeepLinkMustWait;
+
+  /// Leaves this page while the access is unknown: the one below stays on
+  /// screen.
+  ///
+  /// With no page below, a link opens [initialRoute], where the app checks the
+  /// user. The app itself has already left it, so it goes to [redirectTo]
+  /// instead of looping.
+  void _leaveUntilChecked(BuildContext context, String redirectTo) {
+    final page = ModalRoute.of(context);
+    // The pages below a link also pass here, but nobody asked for them.
+    if (onDeepLinkMustWait == null && (page?.isCurrent ?? false)) {
+      NanoLogger.debug(
+        '"$path" did not open: hasAccess returned null, which means the access '
+        'is still being checked. Return true or false when it is known.',
+        tag: 'NanoRouter',
+      );
+    }
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (page == null || !page.isActive) return;
+      if (page.isFirst) {
+        NanoRouter.toReplacementNamed<void, void>(
+          onDeepLinkMustWait != null ? initialRoute : redirectTo,
+        );
+      } else {
+        page.navigator?.removeRoute(page);
+      }
+    });
+  }
+
   @override
   Widget build(BuildContext context) {
+    var passedOuterGuard = false;
     if (guards.isNotEmpty) {
       for (final guard in guards) {
         if (guard is NanoProtectedRoute) {
           final hasAccess = guard.hasAccess(context, args);
+          if (hasAccess == null) {
+            onDeepLinkMustWait?.call(guard);
+            _leaveUntilChecked(context, guard.redirectTo);
+            return const SizedBox.shrink();
+          }
           if (!hasAccess) {
+            // Denied by a role after the login: waiting would change nothing.
+            if (!passedOuterGuard) onDeepLinkMustWait?.call(guard);
             WidgetsBinding.instance.addPostFrameCallback((_) {
               final target =
                   nameToPathMap[guard.redirectTo] ?? guard.redirectTo;
@@ -55,6 +103,7 @@ class NanoGuardedPage extends StatelessWidget {
               body: Center(child: CircularProgressIndicator()),
             );
           }
+          passedOuterGuard = true;
         }
       }
     }
@@ -71,7 +120,7 @@ class NanoGuardedPage extends StatelessWidget {
         .whereType<NanoBiometricProtectedRoute>()
         .toList();
     if (biometricGuards.isNotEmpty) {
-      return NanoBiometricGate(
+      content = NanoBiometricGate(
         biometricGuards: biometricGuards,
         args: args,
         nameToPathMap: nameToPathMap,
@@ -79,7 +128,13 @@ class NanoGuardedPage extends StatelessWidget {
       );
     }
 
-    return content;
+    // Only this builder runs again when the user comes back to the page.
+    return Builder(
+      builder: (context) {
+        if (ModalRoute.isCurrentOf(context) ?? false) onShown(context, this);
+        return content;
+      },
+    );
   }
 }
 

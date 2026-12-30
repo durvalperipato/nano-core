@@ -11,7 +11,7 @@ class MockUserSession extends NanoEntity<String> {
 }
 
 class FakeAuthRepository extends NanoAuthRepository<MockUserSession> {
-  FakeAuthRepository({super.storage});
+  FakeAuthRepository({required super.storage});
 
   bool sessionCleared = false;
 
@@ -228,7 +228,7 @@ void main() {
       final interceptor = NanoAuthInterceptor(authRepository: authRepo);
 
       const request = NanoHttpRequest(
-        url: 'https://api.com/profile',
+        url: '/profile',
         method: 'GET',
       );
 
@@ -245,7 +245,7 @@ void main() {
       );
 
       const request = NanoHttpRequest(
-        url: 'https://api.com/public/login',
+        url: '/public/login',
         method: 'POST',
       );
 
@@ -289,7 +289,7 @@ void main() {
           ..saveToken('lazy-jwt-999');
 
         const request = NanoHttpRequest(
-          url: 'https://api.com/orders',
+          url: '/orders',
           method: 'GET',
         );
         final modified = await interceptor.onRequest(request);
@@ -772,7 +772,7 @@ void main() {
       unauthorizedCount = 0;
     });
 
-    NanoAuthInterceptor build({List<String>? allowedHosts}) =>
+    NanoAuthInterceptor build({List<String> allowedHosts = const []}) =>
         NanoAuthInterceptor(
           authRepository: authRepo,
           allowedHosts: allowedHosts,
@@ -781,7 +781,7 @@ void main() {
 
     Future<bool> receivesToken(
       String url, {
-      List<String>? allowedHosts = const ['api.example.com'],
+      List<String> allowedHosts = const ['api.example.com'],
     }) async {
       final request = await build(
         allowedHosts: allowedHosts,
@@ -824,13 +824,44 @@ void main() {
       expect(unauthorizedCount, 1);
     });
 
-    test('without the option every host is treated as before', () async {
+    test('a 401 from a host outside the list never renews', () async {
+      final interceptor = NanoAuthInterceptor(
+        authRepository: authRepo,
+        refreshOnUnauthorized: true,
+        onUnauthorized: () => unauthorizedCount++,
+      );
+
+      await interceptor.onError(unauthorizedFrom('https://cdn.other.com/'));
+      expect(authRepo.isAuthenticated, isTrue);
+      expect(unauthorizedCount, 0);
+    });
+
+    test('the console names each host without the token once', () async {
+      final messages = <String>[];
+      NanoLogger.init(
+        enabled: true,
+        filter: const NanoLogFilter.all(),
+        customPrinter: messages.add,
+      );
+      addTearDown(NanoLogger.reset);
+
+      await receivesToken('https://first.example.org/a');
+      await receivesToken('https://first.example.org/b');
+      await receivesToken('https://second.example.org/');
+
+      final told = messages.where((text) => text.contains('allowedHosts'));
+      expect(told, hasLength(2));
+      expect(told.join(), isNot(contains('jwt')));
+    });
+
+    test('without the option no full address receives the token', () async {
       const url = 'https://cdn.other.com/a.png';
-      expect(await receivesToken(url, allowedHosts: null), isTrue);
+      expect(await receivesToken(url, allowedHosts: const []), isFalse);
+      expect(await receivesToken('/me', allowedHosts: const []), isTrue);
 
       await build().onError(unauthorizedFrom(url));
-      expect(authRepo.isAuthenticated, isFalse);
-      expect(unauthorizedCount, 1);
+      expect(authRepo.isAuthenticated, isTrue);
+      expect(unauthorizedCount, 0);
     });
   });
 }

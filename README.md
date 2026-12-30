@@ -71,14 +71,16 @@ A lightweight reactive architecture framework and design system toolkit for Flut
   - `NanoGroupRoute`: Path-prefixed nested sub-routes.
   - `NanoDetailsRoute<Args>`: Strongly-typed arguments route with automatic path parameter extraction.
   - `NanoRouteGuard`: Polymorphic route guard base contract unifying synchronous and asynchronous protection.
-  - `NanoProtectedRoute`: Permission and synchronous access guards with conditional redirection.
+  - `NanoProtectedRoute`: Synchronous access guard (sign-in or role) with conditional redirection.
   - `NanoBiometricProtectedRoute`: Asynchronous biometric authentication route guard.
   - `NanoRedirectRoute`: Declarative URL aliases and fallbacks.
+- 🔗 [**Deep Links**](#deep-links-push-notifications--qr-codes): Links from the system, push notifications and QR codes that wait for the sign-in and then open.
 - 🐚 **Persistent Multi-Tab Shell ([`NanoShellRoute`](#5-persistent-multi-tab-navigation-nanoshellroute--nanoshellscaffold))**:
   - `NanoShellScaffold`: Multi-tab layout with keep-alive tabs, drawers, and persistent FABs.
   - `NanoShellTab`: Primary tab (enum value and builder) kept alive by the shell.
   - `NanoShellSubView`: Modal-like contextual overlays without unmounting tabs.
 - ⚡ [**Reactive Navigation Events**](#22-reactive-navigation-nanonavigationevent--nanonavigationmode): Decoupled one-shot transitions via `controller.emitNavigation()` with automated `NanoScaffold` resolution and interceptors.
+- ↩️ [**Return to Page**](#refreshing-a-page-when-the-user-comes-back): `NanoScaffold(onReturnToPage:)` refreshes a page when the user comes back to it, even from a deep link.
 - 🔭 [**NanoRouteObserver**](#4-declarative-routing-with-nanorouter-observers--nanoapp): Granular navigation observer for analytics, Datadog, breadcrumbs, and route lifecycle telemetry.
 
 ---
@@ -159,7 +161,7 @@ A lightweight reactive architecture framework and design system toolkit for Flut
 
 - 🛡️ [**NanoBiometrics & Biometric Route Guards**](#19-cross-platform-biometric-authentication-nanobiometrics--nanobiometricprotectedroute): Zero-dependency cross-platform biometric contract (`isAvailable()`, `getAvailableTypes()`, `authenticate()`) with `NanoBiometricOptions`, `NanoBiometricType`, and declarative route gating (`NanoBiometricProtectedRoute`).
 - 🔐 [**NanoOAuth & NanoPkce**](#8-modern-oauth-20--pkce-nanooauth--nanopkce): Zero-dependency OAuth 2.0 PKCE toolkit (RFC 7636) with built-in pure-Dart SHA-256 for secure authorization URLs, code challenge generation, token exchange payloads, and anti-CSRF callback parsing.
-- 🔑 [**NanoAuthRepository**](#7-authentication--session-repository-nanoauthrepository): Pure token and session lifecycle management with symmetrical storage keys, automatic token storage, and session contracts.
+- 🔑 [**NanoAuthRepository**](#7-authentication--session-repository-nanoauthrepository): Token and session lifecycle management with symmetrical storage keys, automatic token storage, and the signed-in user with roles (`NanoUserSession`).
 
 ---
 
@@ -539,18 +541,34 @@ final appRouter = NanoRouter(
       builder: (context, args) => const LoginPage(),
     ),
 
-    // Protected area with route guard wrapping admin routes:
+    // Protected area: the outer guard asks for the sign-in, the inner one for a role:
     NanoProtectedRoute(
-      hasAccess: (context, args) => AuthService.isAdmin,
+      hasAccess: (context, args) => GetIt.I<AuthRepository>().isSignedIn,
       redirectTo: 'login',
       routes: [
-        NanoGroupRoute(
-          path: '/admin',
+        NanoRoute(
+          name: 'orders',
+          path: '/orders',
+          builder: (context, args) => const OrdersPage(),
+        ),
+        NanoRoute(
+          path: '/orders/:id',
+          builder: (context, args) => OrderPage(id: args.pathParam('id')),
+        ),
+        NanoProtectedRoute(
+          hasAccess: (context, args) =>
+              GetIt.I<AuthRepository>().session?.hasRole('admin') ?? false,
+          redirectTo: 'orders',
           routes: [
-            NanoRoute(
-              name: 'admin',
-              path: '/panel',
-              builder: (context, args) => const AdminPage(),
+            NanoGroupRoute(
+              path: '/admin',
+              routes: [
+                NanoRoute(
+                  name: 'admin',
+                  path: '/panel',
+                  builder: (context, args) => const AdminPage(),
+                ),
+              ],
             ),
           ],
         ),
@@ -603,7 +621,50 @@ context.back();
 ```
 
 > [!IMPORTANT]
-> Path and query values come from the URL, which any app or website can open: treat them as untrusted input. `args.get<T>()` also reads them. For a value that must come only from inside the app, use `args.as<T>()`, which never looks at the URL.
+> Path and query values come from the URL, which any app or website can open: treat them as untrusted input. For a value that must come only from inside the app, such as the amount of a transfer, use `args.as<T>()`, which never looks at the URL.
+
+#### Deep Links (Push Notifications & QR Codes)
+
+A link may arrive before the app knows who the user is. The answer of `hasAccess` decides what happens to it:
+
+- **`true`**: the page opens.
+- **`false`**: the user goes to `redirectTo`. The link waits and opens after the sign-in.
+- **`null`**: the user is still being checked. The page does not open, the first screen stays, and the link waits.
+
+`AuthRepository.isSignedIn` already gives these three answers (see [NanoAuthRepository](#7-authentication--session-repository-nanoauthrepository)). The first page of the app checks the user and leaves, and the link opens above the page it goes to:
+
+```dart
+class OpeningController extends NanoController<OpeningState> {
+  OpeningController({
+    required this.authRepository,
+    super.initialState = const OpeningState(),
+  });
+
+  final AuthRepository authRepository;
+
+  @override
+  Future<void> init(String? id) => openFirstPage();
+
+  Future<void> openFirstPage() => execute(
+    authRepository.restoreSession,
+    onSuccess: (session) => emitNavigation(
+      session != null ? AppRoutes.orders : AppRoutes.login,
+      mode: .clearStack,
+    ),
+  );
+}
+```
+
+Links that the system opens need no code, with the app closed or open. For a push notification or a QR code, call `openDeepLink` with the address, and let the page load its data by the id:
+
+```dart
+NanoRouter.openDeepLink('/orders/42');
+```
+
+- **Going back**: a link that opens the closed app has its parent pages below it (`/orders` under `/orders/42`).
+- **Roles**: a link denied by an inner guard does not wait, because signing in again would not change the answer.
+- **Invalid addresses**: they are ignored, and the app opens as usual.
+- **First page**: it has to leave when the check ends, because a waiting link opens when the next page is shown.
 
 ### 5. Persistent Multi-Tab Navigation (NanoShellRoute & NanoShellScaffold)
 
@@ -733,13 +794,14 @@ Because `NanoRoute` and `NanoShellRoute` extend `NanoRouteBase`, you can guard e
 
 ```dart
 final appRouter = NanoRouter(
-  initialRoute: '/home',
   routes: [
+    // First screen: checks the user, then goes to '/home' or '/login':
+    NanoRoute(path: '/', builder: (_, __) => const OpeningPage()),
     NanoRoute(path: '/login', builder: (_, __) => const LoginPage()),
 
     // Guards the persistent shell and all its tabs:
     NanoProtectedRoute(
-      hasAccess: (context, args) => AuthService.isAuthenticated,
+      hasAccess: (context, args) => GetIt.I<AuthRepository>().isSignedIn,
       redirectTo: '/login',
       routes: [
         NanoShellRoute<AppTab, AppSubView>(
@@ -909,11 +971,33 @@ class UserRepository extends NanoRepository<User, String> {
 
 #### 7. Authentication & Session Repository (NanoAuthRepository)
 
-Standardized base repository for authentication, token persistence via `NanoStorage`, session lifecycle, and automatic `GetIt` client resolution. Tokens are credentials: pass a storage encrypted at rest via `super.storage`. Falling back to the general `NanoStorage` in `GetIt` is deprecated and will be removed in 2.0.0:
+Standardized base repository for authentication, token persistence via `NanoStorage`, the signed-in user, and automatic `GetIt` client resolution. Tokens are credentials: `storage` is required, and must be encrypted at rest:
 
 ```dart
+// The signed-in user. NanoUserSession brings the roles:
+class UserSession extends NanoUserSession {
+  const UserSession({required this.id, required this.name, super.roles});
+
+  final String id;
+  final String name;
+
+  @override
+  List<Object?> get props => [...super.props, id, name];
+}
+
+class UserSessionAdapter extends NanoReadAdapter<UserSession> {
+  const UserSessionAdapter();
+
+  @override
+  UserSession fromMap(Map<String, dynamic> map) => UserSession(
+    id: map['id'] as String,
+    name: map['name'] as String,
+    roles: (map['roles'] as List?)?.cast<String>().toSet(),
+  );
+}
+
 class AuthRepository extends NanoAuthRepository<UserSession> {
-  AuthRepository({super.client, super.storage});
+  AuthRepository({required super.storage, super.client});
 
   Future<bool> signInWithEmail(String email, String password) async {
     final response = await client.post<Map<String, dynamic>>(
@@ -922,6 +1006,7 @@ class AuthRepository extends NanoAuthRepository<UserSession> {
     );
     if (response.isSuccess && response.data != null) {
       saveToken(response.data!['token'], refreshToken: response.data!['refresh_token']);
+      await restoreSession(); // loads and keeps the signed-in user
       return true;
     }
     return false;
@@ -942,15 +1027,29 @@ class AuthRepository extends NanoAuthRepository<UserSession> {
     return false;
   }
 
-  // Optional: override restoreSession if this repository hydrates full session objects
+  // Asks the server for the signed-in user. Never call it: restoreSession() does, and keeps the answer.
   @override
-  Future<UserSession?> restoreSession() async {
-    if (!isAuthenticated) return null;
+  Future<UserSession?> fetchSession() async {
     final response = await client.get<Map<String, dynamic>>('/api/v4/user/me');
-    return response.data != null ? UserSession.fromJson(response.data!) : null;
+    return const UserSessionAdapter().fromMapOrNull(response.data);
   }
 }
 ```
+
+Load the user when the app opens, then read it anywhere:
+
+```dart
+await authRepository.restoreSession();
+
+final name = authRepository.session?.name; // null when nobody is signed in
+final canApprove = authRepository.session?.hasRole('order-approver') ?? false; // also hasAllRoles and hasAnyRoles
+
+// true, false, or null while a stored token was not checked yet:
+final isSignedIn = authRepository.isSignedIn;
+```
+
+- **Roles**: they only hide screens and buttons. The server must block the action.
+- **Sign-out**: `clearSession()` also forgets the user. An answer that arrives after the sign-out is dropped, so one user never appears for the next.
 
 Connect the repository to your HTTP client with `NanoAuthInterceptor`, which adds the token to each request and handles 401 responses:
 
@@ -962,7 +1061,7 @@ NanoAuthInterceptor(
   refreshOnUnauthorized: true,
   // URLs containing these get no token and never trigger a renewal:
   excludePaths: const ['/auth/login', '/auth/token'],
-  // Absolute URLs to any other host get no token (by default, every host does):
+  // Paths like '/orders' always get the token. Full addresses only when their host is here:
   allowedHosts: const ['api.example.com'],
   // Runs once per session ended by a 401:
   onUnauthorized: () => NanoRouter.toAndRemoveUntilNamed('login'),
@@ -970,9 +1069,8 @@ NanoAuthInterceptor(
 ```
 
 - **Always pass the repository**: `const NanoAuthInterceptor()` only finds one registered as `NanoAuthRepository<dynamic>`. If you registered your own type (e.g. `AuthRepository`), requests go out without a token, and a warning is logged once.
-- **Session end**: a 401 clears the session, unless `refreshOnUnauthorized` renews it. With that option on, never call `refreshSession()` yourself.
+- **Session end**: a 401 clears the session, unless `refreshOnUnauthorized` renews it. When the server fails or there is no connection during the renewal, the user stays signed in. With that option on, never call `refreshSession()` yourself.
 - **Cache**: `clearSession()` also empties the `NanoCache` registered in `GetIt`. Clear a cache passed straight to a repository yourself on logout.
-- **Storage**: `saveToken()` throws a `StateError` when there is no storage.
 
 #### 8. Modern OAuth 2.0 & PKCE (NanoOAuth & NanoPkce)
 
@@ -1037,9 +1135,6 @@ const apiUrl = String.fromEnvironment('API_URL', defaultValue: 'https://api.exam
 const analyticsEnabled = bool.fromEnvironment('FEATURE_ANALYTICS', defaultValue: true);
 const timeoutSec = int.fromEnvironment('TIMEOUT_SECONDS', defaultValue: 30);
 ```
-
-> [!WARNING]
-> `NanoEnvironment.getString`, `getBool`, `getInt` and `getDouble` are deprecated and will be removed in 2.0.0: they never see `--dart-define` values in compiled apps.
 
 #### 10. Durable Storage vs Expiring Cache (NanoStorage & NanoCache)
 
@@ -1859,6 +1954,10 @@ NanoCommandBuilder<bool>(
 )
 ```
 
+- **Running again before the answer**: the command shows only the last run, so an old search or refresh that answers late never replaces the new one.
+- **Callbacks**: `onSuccess` and `onError` run for every run, so canceling two items in a row gives both answers. Show the results of a search from the command, not from a copy kept in `onSuccess`.
+- **Command or `execute`**: use a command for what can run again, such as a search or a refresh. `execute` shows every answer, even one that arrives late.
+
 ---
 
 ### 15. Model Adapters (NanoReadAdapter, NanoWriteAdapter & NanoAdapter)
@@ -2263,7 +2362,7 @@ class LoginController extends NanoController<LoginState> {
   Future<void> init(String? id) async {}
 
   void onLoginSuccess() {
-    emitNavigation('/home', mode: NanoNavigationMode.replace);
+    emitNavigation(AppRoutes.home, mode: NanoNavigationMode.replace);
   }
 }
 
@@ -2282,6 +2381,30 @@ NanoScaffold<LoginState, NanoMessageKey>(
   builder: (context, state) => LoginForm(),
 )
 ```
+
+#### Refreshing a Page When the User Comes Back
+
+A page stays open below the one it opens and keeps its old data. Pass `onReturnToPage` to refresh it when the user comes back, no matter who opened the other page: a tap, the controller or a deep link.
+
+```dart
+NanoScaffold<OrdersState, OrdersMessages>(
+  controller: controller,
+  onReturnToPage: controller.refresh,
+  builder: (context, state) => OrderList(orders: state.data?.orders ?? const []),
+)
+```
+
+Each callback of `NanoScaffold` has its own moment:
+
+| Callback | Runs when |
+|---|---|
+| `listener` | the state of the controller changes |
+| `onNavigate` | the controller asks to open another page |
+| `onReturnToPage` | the user comes back to this page |
+
+- **Not called by**: dialogs, bottom sheets and returning to the app from the background.
+- **One way only**: do not also wait for the navigation to end (`await context.toNamed(...)`), or the page refreshes twice.
+- **Tabs**: when a page opened above the shell closes, every tab that passes `onReturnToPage` is called.
 
 ---
 

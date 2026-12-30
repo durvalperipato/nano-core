@@ -111,7 +111,7 @@ void main() {
         const MaterialApp(
           home: Scaffold(
             body: NanoResponsiveLayout.flex(
-              spacing: 16.0,
+              config: NanoResponsiveFlexConfig(spacing: 16.0),
               children: [Text('First'), Text('Second')],
             ),
           ),
@@ -144,7 +144,7 @@ void main() {
     });
 
     testWidgets(
-      'reverses children order on mobile when reverseOnMobile is true',
+      'reverses children order on mobile when mobileConfig has reverse',
       (tester) async {
         tester.view.physicalSize = const Size(400, 800);
         tester.view.devicePixelRatio = 1.0;
@@ -154,7 +154,7 @@ void main() {
           const MaterialApp(
             home: Scaffold(
               body: NanoResponsiveLayout.flex(
-                reverseOnMobile: true,
+                mobileConfig: NanoResponsiveFlexConfig(reverse: true),
                 children: [Text('Item 1'), Text('Item 2')],
               ),
             ),

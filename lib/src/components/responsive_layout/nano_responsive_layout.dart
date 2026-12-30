@@ -27,15 +27,7 @@ class NanoResponsiveLayout extends StatelessWidget {
         config = null,
         mobileConfig = null,
         tabletConfig = null,
-        desktopConfig = null,
-        spacing = null,
-        reverseOnMobile = null,
-        mainAxisAlignment = null,
-        mainAxisSize = null,
-        crossAxisAlignment = null,
-        textDirection = null,
-        verticalDirection = null,
-        textBaseline = null;
+        desktopConfig = null;
 
   /// Creates a responsive flex container that renders [children] as a [Row]
   /// on desktop/tablet viewports and as a [Column] on mobile viewports.
@@ -50,33 +42,6 @@ class NanoResponsiveLayout extends StatelessWidget {
     this.mobileConfig,
     this.tabletConfig,
     this.desktopConfig,
-    // TODO(cleanup): Remove in version 2.0.0
-    @Deprecated('Use config parameter instead. Will be removed in 2.0.0.')
-    this.spacing,
-    // TODO(cleanup): Remove in version 2.0.0
-    @Deprecated(
-      'Use config or mobileConfig with reverse instead. '
-      'Will be removed in 2.0.0.',
-    )
-    this.reverseOnMobile,
-    // TODO(cleanup): Remove in version 2.0.0
-    @Deprecated('Use config parameter instead. Will be removed in 2.0.0.')
-    this.mainAxisAlignment,
-    // TODO(cleanup): Remove in version 2.0.0
-    @Deprecated('Use config parameter instead. Will be removed in 2.0.0.')
-    this.mainAxisSize,
-    // TODO(cleanup): Remove in version 2.0.0
-    @Deprecated('Use config parameter instead. Will be removed in 2.0.0.')
-    this.crossAxisAlignment,
-    // TODO(cleanup): Remove in version 2.0.0
-    @Deprecated('Use config parameter instead. Will be removed in 2.0.0.')
-    this.textDirection,
-    // TODO(cleanup): Remove in version 2.0.0
-    @Deprecated('Use config parameter instead. Will be removed in 2.0.0.')
-    this.verticalDirection,
-    // TODO(cleanup): Remove in version 2.0.0
-    @Deprecated('Use config parameter instead. Will be removed in 2.0.0.')
-    this.textBaseline,
     super.key,
   })  : _isFlex = true,
         mobile = null,
@@ -109,49 +74,6 @@ class NanoResponsiveLayout extends StatelessWidget {
   /// Optional flex configuration overrides for desktop viewports.
   final NanoResponsiveFlexConfig? desktopConfig;
 
-  /// The space between each child widget in logical pixels.
-  // TODO(cleanup): Remove in version 2.0.0
-  @Deprecated('Use config parameter instead. Will be removed in 2.0.0.')
-  final double? spacing;
-
-  /// Whether to reverse children order when displayed in a mobile column.
-  // TODO(cleanup): Remove in version 2.0.0
-  @Deprecated(
-    'Use config or mobileConfig with reverse instead. '
-    'Will be removed in 2.0.0.',
-  )
-  final bool? reverseOnMobile;
-
-  /// How children should be placed along the main axis.
-  // TODO(cleanup): Remove in version 2.0.0
-  @Deprecated('Use config parameter instead. Will be removed in 2.0.0.')
-  final MainAxisAlignment? mainAxisAlignment;
-
-  /// How much space children should occupy in the main axis.
-  // TODO(cleanup): Remove in version 2.0.0
-  @Deprecated('Use config parameter instead. Will be removed in 2.0.0.')
-  final MainAxisSize? mainAxisSize;
-
-  /// How children should be placed along the cross axis.
-  // TODO(cleanup): Remove in version 2.0.0
-  @Deprecated('Use config parameter instead. Will be removed in 2.0.0.')
-  final CrossAxisAlignment? crossAxisAlignment;
-
-  /// Determines the order to lay children out horizontally.
-  // TODO(cleanup): Remove in version 2.0.0
-  @Deprecated('Use config parameter instead. Will be removed in 2.0.0.')
-  final TextDirection? textDirection;
-
-  /// Determines the order to lay children out vertically.
-  // TODO(cleanup): Remove in version 2.0.0
-  @Deprecated('Use config parameter instead. Will be removed in 2.0.0.')
-  final VerticalDirection? verticalDirection;
-
-  /// Baseline for aligning text children along the cross axis.
-  // TODO(cleanup): Remove in version 2.0.0
-  @Deprecated('Use config parameter instead. Will be removed in 2.0.0.')
-  final TextBaseline? textBaseline;
-
   @override
   Widget build(BuildContext context) {
     if (_isFlex) {
@@ -160,14 +82,6 @@ class NanoResponsiveLayout extends StatelessWidget {
         mobileConfig: mobileConfig,
         tabletConfig: tabletConfig,
         desktopConfig: desktopConfig,
-        spacing: spacing,
-        reverseOnMobile: reverseOnMobile,
-        mainAxisAlignment: mainAxisAlignment,
-        mainAxisSize: mainAxisSize,
-        crossAxisAlignment: crossAxisAlignment,
-        textDirection: textDirection,
-        verticalDirection: verticalDirection,
-        textBaseline: textBaseline,
         children: children,
       );
     }
