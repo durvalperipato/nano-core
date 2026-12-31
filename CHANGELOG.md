@@ -5,6 +5,11 @@ All notable changes to the `nano_core` project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## 2.0.1 [Unreleased]
+
+### Fixed
+- **`NanoTextField` inside a `NanoForm`**: No longer throws "setState() or markNeedsBuild() called during build" in debug builds when code changes `value`, as in `reset()` or `loadForm()` with the form open. `NanoForm.onChanged` now runs only when the user edits a field, not when code changes its text.
+
 ## 2.0.0 (2026-12-30)
 
 ### Breaking Changes

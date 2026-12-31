@@ -118,7 +118,6 @@ class _NanoTextFieldState extends State<NanoTextField> {
         text: widget.value!,
         selection: TextSelection.collapsed(offset: widget.value!.length),
       );
-      _fieldState?.didChange(widget.value);
     }
     if (widget.debounceDuration != oldWidget.debounceDuration) {
       _debouncer?.dispose();

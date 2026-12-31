@@ -50,6 +50,29 @@ void main() {
       expect(find.text('This field cannot be empty'), findsOneWidget);
     });
 
+    testWidgets('accepts a value changed by code inside a form', (
+      tester,
+    ) async {
+      final formKey = GlobalKey<FormState>();
+      Widget page(String value) => MaterialApp(
+        home: Scaffold(
+          body: Form(
+            key: formKey,
+            child: NanoTextField(
+              value: value,
+              validators: [NanoValidator.minLength(3, 'Too short')],
+            ),
+          ),
+        ),
+      );
+
+      await tester.pumpWidget(page('John'));
+      await tester.pumpWidget(page('Jo'));
+
+      expect(find.text('Jo'), findsOneWidget);
+      expect(formKey.currentState?.validate(), isFalse);
+    });
+
     testWidgets('password mode toggles obscure text visibility', (
       tester,
     ) async {
