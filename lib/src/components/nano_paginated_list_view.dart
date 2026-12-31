@@ -100,6 +100,11 @@ class _NanoPaginatedListViewState<T> extends State<NanoPaginatedListView<T>> {
     }
   }
 
+  /// Items that do not fill the screen cannot be scrolled to load more.
+  void _loadNextIfNotFilled() {
+    if (mounted && widget.paginator.error == null) _onScroll();
+  }
+
   @override
   Widget build(BuildContext context) {
     return ListenableBuilder(
@@ -142,7 +147,11 @@ class _NanoPaginatedListViewState<T> extends State<NanoPaginatedListView<T>> {
         Widget list = ListView.separated(
           controller: _scrollController,
           padding: widget.padding,
-          physics: widget.physics,
+          physics:
+              widget.physics ??
+              (widget.enablePullToRefresh
+                  ? const AlwaysScrollableScrollPhysics()
+                  : null),
           itemCount: count,
           separatorBuilder: (context, index) {
             if (index >= paginator.items.length) return const SizedBox.shrink();
@@ -167,6 +176,17 @@ class _NanoPaginatedListViewState<T> extends State<NanoPaginatedListView<T>> {
             final item = paginator.items[index];
             return widget.itemBuilder(context, item, index);
           },
+        );
+
+        WidgetsBinding.instance.addPostFrameCallback(
+          (_) => _loadNextIfNotFilled(),
+        );
+        list = NotificationListener<ScrollMetricsNotification>(
+          onNotification: (_) {
+            _loadNextIfNotFilled();
+            return false;
+          },
+          child: list,
         );
 
         if (widget.enablePullToRefresh) {

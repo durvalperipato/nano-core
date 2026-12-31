@@ -45,6 +45,7 @@ class NanoPaginator<T> extends ChangeNotifier {
   /// Total number of pages reported by the server, if available.
   int? get totalPages => _totalPages;
 
+  int _lastRunId = 0;
   bool _isLoading = false;
 
   /// Whether the initial page or a full refresh is currently loading.
@@ -86,87 +87,65 @@ class NanoPaginator<T> extends ChangeNotifier {
   /// Updates the page size and reloads the first page.
   Future<void> changePageSize(int newSize) async {
     if (newSize < 1) return;
-    if (_currentPagination is NanoOffsetPagination) {
-      final offset = _currentPagination as NanoOffsetPagination;
-      _currentPagination = offset.copyWith(pageSize: newSize, page: 1);
-    } else if (_currentPagination is NanoCursorPagination) {
-      final cursor = _currentPagination as NanoCursorPagination;
-      _currentPagination = cursor.copyWith(limit: newSize, cursor: '');
-    }
-    await loadFirstPage();
+    await _load(_firstPage(pageSize: newSize));
   }
 
   /// Fetches the first page and replaces the accumulated items list.
-  Future<void> loadFirstPage() async {
-    _isLoading = true;
-    _error = null;
-    notifyListeners();
-
-    if (_currentPagination is NanoOffsetPagination) {
-      final offset = _currentPagination as NanoOffsetPagination;
-      _currentPagination = offset.copyWith(page: 1);
-    } else if (_currentPagination is NanoCursorPagination) {
-      final cursor = _currentPagination as NanoCursorPagination;
-      _currentPagination = cursor.copyWith(cursor: '');
-    }
-
-    try {
-      final response = await fetcher(_currentPagination);
-      _handleResponse(response, isNextPage: false);
-    } catch (e) {
-      _error = e;
-    } finally {
-      _isLoading = false;
-      notifyListeners();
-    }
-  }
+  Future<void> loadFirstPage() => _load(_firstPage());
 
   /// Fetches the next page and appends the new items to the list.
   Future<void> loadNextPage() async {
     if (_isLoading || _isLoadingNext || !_hasNext) return;
-
-    _isLoadingNext = true;
-    _error = null;
-    notifyListeners();
-
-    if (_currentPagination is NanoOffsetPagination) {
-      final offset = _currentPagination as NanoOffsetPagination;
-      _currentPagination = offset.copyWith(page: offset.page + 1);
-    }
-
-    try {
-      final response = await fetcher(_currentPagination);
-      _handleResponse(response, isNextPage: true);
-    } catch (e) {
-      _error = e;
-    } finally {
-      _isLoadingNext = false;
-      notifyListeners();
-    }
+    await _load(_pageAt(currentPage + 1), isNextPage: true);
   }
 
   /// Navigates to a specific page number (for page/table-based views).
   Future<void> goToPage(int page) async {
     if (page < 1 || _isLoading || _isLoadingNext) return;
+    await _load(_pageAt(page));
+  }
 
-    _isLoading = true;
+  NanoPagination _firstPage({int? pageSize}) => switch (_currentPagination) {
+    final NanoOffsetPagination offset => offset.copyWith(
+      page: 1,
+      pageSize: pageSize,
+    ),
+    final NanoCursorPagination cursor => cursor.copyWith(
+      cursor: '',
+      limit: pageSize,
+    ),
+    final other => other,
+  };
+
+  NanoPagination _pageAt(int page) => switch (_currentPagination) {
+    final NanoOffsetPagination offset => offset.copyWith(page: page),
+    final other => other,
+  };
+
+  /// Fetches [pagination], which becomes the current one only when its answer
+  /// arrives: a page that fails is not skipped. Only the last load is shown.
+  Future<void> _load(
+    NanoPagination pagination, {
+    bool isNextPage = false,
+  }) async {
+    final runId = ++_lastRunId;
+    _isLoading = !isNextPage;
+    _isLoadingNext = isNextPage;
     _error = null;
     notifyListeners();
 
-    if (_currentPagination is NanoOffsetPagination) {
-      final offset = _currentPagination as NanoOffsetPagination;
-      _currentPagination = offset.copyWith(page: page);
-    }
-
     try {
-      final response = await fetcher(_currentPagination);
-      _handleResponse(response, isNextPage: false);
+      final response = await fetcher(pagination);
+      if (runId != _lastRunId) return;
+      _currentPagination = pagination;
+      _handleResponse(response, isNextPage: isNextPage);
     } catch (e) {
+      if (runId != _lastRunId) return;
       _error = e;
-    } finally {
-      _isLoading = false;
-      notifyListeners();
     }
+    _isLoading = false;
+    _isLoadingNext = false;
+    notifyListeners();
   }
 
   /// Navigates to the previous page if available.
@@ -220,9 +199,14 @@ class NanoPaginator<T> extends ChangeNotifier {
       if (p is NanoOffsetPagination) {
         _hasNext = newItems.length >= p.pageSize;
       } else if (p is NanoCursorPagination) {
-        _hasNext = newItems.length >= p.limit;
+        final followsCursor = p.cursor?.isNotEmpty ?? false;
+        _hasNext =
+            nextCursor != null ||
+            (!followsCursor && newItems.length >= p.limit);
       }
     }
+
+    if (newItems.isEmpty && nextCursor == null) _hasNext = false;
 
     if (nextCursor != null && _currentPagination is NanoCursorPagination) {
       final cursor = _currentPagination as NanoCursorPagination;
@@ -235,11 +219,20 @@ class NanoPaginator<T> extends ChangeNotifier {
 
   /// Clears all items and resets pagination state.
   void clear() {
+    _lastRunId++;
+    _isLoading = false;
+    _isLoadingNext = false;
     _items = const [];
     _totalCount = null;
     _totalPages = null;
     _hasNext = true;
     _error = null;
     notifyListeners();
+  }
+
+  @override
+  void dispose() {
+    _lastRunId++;
+    super.dispose();
   }
 }
