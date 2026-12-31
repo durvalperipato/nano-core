@@ -1,0 +1,23 @@
+CHANGELOG.md
+  s_553edded9f16a1::t_235f41b73e5fbb 10-12
+lib/src/pagination/nano_paginator.dart
+  s_553edded9f16a1::t_8dd24b7143fc22 18-26,31-34,144,152,154,158
+test/src/pagination/nano_paginator_test.dart
+  s_553edded9f16a1::t_811828aec7a093 166-213
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "a0c0e8bc839cedea13c4eee3d3127d078666150e",
+  "prompts": {},
+  "sessions": {
+    "s_553edded9f16a1": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "9f74368d-73b7-4b2d-9516-ff939f682fad",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "DURVAL <durvalperipatoneto@gmail.com>"
+    }
+  }
+}
