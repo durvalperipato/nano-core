@@ -163,6 +163,54 @@ void main() {
     });
   });
 
+  group('NanoPaginator.onError', () {
+    test('receives each failure once, with the paginator ready', () async {
+      final failure = StateError('offline');
+      final received = <Object>[];
+      late final NanoPaginator<String> paginator;
+      paginator = NanoPaginator<String>(
+        fetcher: (_) async => throw failure,
+        onError: (error) {
+          received.add(error);
+          expect(paginator.error, error);
+          expect(paginator.isLoading || paginator.isLoadingNext, isFalse);
+        },
+      );
+      addTearDown(paginator.dispose);
+
+      await paginator.loadFirstPage();
+      await paginator.loadNextPage();
+      await paginator.goToPage(3);
+
+      expect(received, [failure, failure, failure]);
+    });
+
+    test('does not receive the failure of an old load', () async {
+      final answers = <Completer<List<String>>>[];
+      final received = <Object>[];
+      final paginator = NanoPaginator<String>(
+        fetcher: (_) {
+          answers.add(Completer());
+          return answers.last.future;
+        },
+        onError: received.add,
+      );
+
+      final replaced = paginator.loadFirstPage();
+      final last = paginator.refresh();
+      answers[0].completeError(StateError('offline'));
+      answers[1].complete(['new']);
+      await Future.wait([replaced, last]);
+
+      final closed = paginator.refresh();
+      paginator.dispose();
+      answers[2].completeError(StateError('offline'));
+      await closed;
+
+      expect(received, isEmpty);
+    });
+  });
+
   group('NanoPaginator end of the list', () {
     test('a full last page without nextCursor is not repeated', () async {
       final paginator = NanoPaginator<String>(

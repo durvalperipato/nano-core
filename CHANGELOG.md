@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## 2.0.1 [Unreleased]
 
+### Added
+- **`NanoPaginator.onError`**: Optional callback for a page that fails, as in `NanoCommand`. Use it to warn the user when there are already items on the screen.
+
 ### Fixed
 - **`NanoTextField` inside a `NanoForm`**: No longer throws "setState() or markNeedsBuild() called during build" in debug builds when code changes `value`, as in `reset()` or `loadForm()` with the form open. `NanoForm.onChanged` now runs only when the user edits a field, not when code changes its text.
 - **`NanoPaginator` when a page fails**: The next try asks for the same page. Before, that page was skipped and its items never appeared, and `NanoPaginationBar` showed the number of the page that failed.

@@ -15,15 +15,22 @@ typedef NanoPageFetcher<T> =
 /// items, next-page progression, total counts, and loading/error states.
 class NanoPaginator<T> extends ChangeNotifier {
   /// Creates a [NanoPaginator] instance.
-  NanoPaginator({required this.fetcher, NanoPagination? initialPagination})
-    : _currentPagination =
-          initialPagination ??
-          (GetIt.I.isRegistered<NanoPagination>()
-              ? GetIt.I<NanoPagination>()
-              : const NanoOffsetPagination());
+  NanoPaginator({
+    required this.fetcher,
+    this.onError,
+    NanoPagination? initialPagination,
+  }) : _currentPagination =
+           initialPagination ??
+           (GetIt.I.isRegistered<NanoPagination>()
+               ? GetIt.I<NanoPagination>()
+               : const NanoOffsetPagination());
 
   /// The delegate function called to retrieve each page of data.
   final NanoPageFetcher<T> fetcher;
+
+  /// Optional callback executed when a page fails. A failure of an old load,
+  /// replaced by another one or by [dispose], does not call it.
+  final void Function(Object error)? onError;
 
   NanoPagination _currentPagination;
 
@@ -134,6 +141,7 @@ class NanoPaginator<T> extends ChangeNotifier {
     _error = null;
     notifyListeners();
 
+    Object? failure;
     try {
       final response = await fetcher(pagination);
       if (runId != _lastRunId) return;
@@ -141,11 +149,13 @@ class NanoPaginator<T> extends ChangeNotifier {
       _handleResponse(response, isNextPage: isNextPage);
     } catch (e) {
       if (runId != _lastRunId) return;
-      _error = e;
+      failure = e;
     }
+    _error = failure;
     _isLoading = false;
     _isLoadingNext = false;
     notifyListeners();
+    if (failure != null) onError?.call(failure);
   }
 
   /// Navigates to the previous page if available.
