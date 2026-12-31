@@ -1,0 +1,23 @@
+CHANGELOG.md
+  s_553edded9f16a1::t_49a52e5bad5216 14
+lib/src/equatable/nano_equatable.dart
+  s_553edded9f16a1::t_502ae660ada3bf 2-3,19,25-51
+test/src/equatable/nano_equatable_test.dart
+  s_553edded9f16a1::t_6d46fc0ed5a644 63-88,91-107
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "b6bf7898372018fa20b0bf48157e3ffe47cef7fc",
+  "prompts": {},
+  "sessions": {
+    "s_553edded9f16a1": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "9f74368d-73b7-4b2d-9516-ff939f682fad",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "DURVAL <durvalperipatoneto@gmail.com>"
+    }
+  }
+}
