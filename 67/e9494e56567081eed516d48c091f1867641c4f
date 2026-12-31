@@ -1,0 +1,21 @@
+test/src/components/nano_text_field_test.dart
+  s_553edded9f16a1::t_8fe740866a9bef 53-75
+CHANGELOG.md
+  s_553edded9f16a1::t_8fe740866a9bef 8-12
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "67e9494e56567081eed516d48c091f1867641c4f",
+  "prompts": {},
+  "sessions": {
+    "s_553edded9f16a1": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "9f74368d-73b7-4b2d-9516-ff939f682fad",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "DURVAL <durvalperipatoneto@gmail.com>"
+    }
+  }
+}
