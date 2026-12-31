@@ -60,5 +60,48 @@ void main() {
       expect(base.props, isEmpty);
       expect(base.hashCode, equals(Object.hashAll([])));
     });
+
+    test('compares lists, sets and maps by their content', () {
+      _SampleCollections sample(String tag) => _SampleCollections(
+        list: [tag, 'b'],
+        set: {tag, 'b'},
+        map: {
+          'tags': [tag, 'b'],
+        },
+        items: [_SampleEquatable(1, tag)],
+      );
+
+      expect(sample('a'), sample('a'));
+      expect(sample('a').hashCode, sample('a').hashCode);
+      expect(sample('a'), isNot(sample('c')));
+    });
+
+    test('the order matters in a list, not in a set', () {
+      expect(
+        _SampleCollections(list: ['a', 'b'].toList()),
+        isNot(_SampleCollections(list: ['b', 'a'].toList())),
+      );
+      expect(
+        _SampleCollections(set: {'a', 'b'}.toSet()),
+        _SampleCollections(set: {'b', 'a'}.toSet()),
+      );
+    });
   });
+}
+
+class _SampleCollections extends NanoEquatable {
+  const _SampleCollections({
+    this.list = const [],
+    this.set = const {},
+    this.map = const {},
+    this.items = const [],
+  });
+
+  final List<String> list;
+  final Set<String> set;
+  final Map<String, List<String>> map;
+  final List<_SampleEquatable> items;
+
+  @override
+  List<Object?> get props => [list, set, map, items];
 }
