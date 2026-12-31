@@ -69,5 +69,48 @@ void main() {
       await tester.pump();
       expect(find.text('Warning message'), findsOneWidget);
     });
+
+    testWidgets('leaves no timer running when the screen is wide', (
+      tester,
+    ) async {
+      late BuildContext context;
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Builder(
+            builder: (builderContext) {
+              context = builderContext;
+              return const Scaffold();
+            },
+          ),
+        ),
+      );
+
+      NanoToast.showWarning(context, 'Offline');
+      await tester.pump();
+
+      expect(find.text('Offline'), findsOneWidget);
+    });
+
+    testWidgets('leaves a wide screen after its duration', (tester) async {
+      late BuildContext context;
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Builder(
+            builder: (builderContext) {
+              context = builderContext;
+              return const Scaffold();
+            },
+          ),
+        ),
+      );
+
+      NanoToast.showWarning(context, 'Offline');
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 3));
+      expect(find.text('Offline'), findsOneWidget);
+
+      await tester.pump(const Duration(seconds: 2));
+      expect(find.text('Offline'), findsNothing);
+    });
   });
 }

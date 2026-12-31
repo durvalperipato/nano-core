@@ -145,6 +145,7 @@ class NanoToast {
           child: _WebToastCard(
             message: message,
             colorScheme: colorScheme,
+            duration: duration,
             onDismiss: () {
               entry.remove();
             },
@@ -154,12 +155,6 @@ class NanoToast {
     );
 
     overlayState.insert(entry);
-
-    Timer(duration, () {
-      if (entry.mounted) {
-        entry.remove();
-      }
-    });
   }
 
   static _ToastColorScheme _getToastColorScheme(NanoToastType type) {
@@ -189,19 +184,41 @@ class _ToastColorScheme {
   final IconData icon;
 }
 
-class _WebToastCard extends StatelessWidget {
+class _WebToastCard extends StatefulWidget {
   const _WebToastCard({
     required this.message,
     required this.colorScheme,
+    required this.duration,
     required this.onDismiss,
   });
 
   final String message;
   final _ToastColorScheme colorScheme;
+  final Duration duration;
   final VoidCallback onDismiss;
 
   @override
+  State<_WebToastCard> createState() => _WebToastCardState();
+}
+
+class _WebToastCardState extends State<_WebToastCard> {
+  late final Timer _timer;
+
+  @override
+  void initState() {
+    super.initState();
+    _timer = Timer(widget.duration, widget.onDismiss);
+  }
+
+  @override
+  void dispose() {
+    _timer.cancel();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
+    final colorScheme = widget.colorScheme;
     return Material(
       color: Colors.transparent,
       child: Container(
@@ -240,7 +257,7 @@ class _WebToastCard extends StatelessWidget {
             const SizedBox(width: 12),
             Flexible(
               child: Text(
-                message,
+                widget.message,
                 style: const TextStyle(
                   color: Colors.white,
                   fontSize: 14,
@@ -251,7 +268,7 @@ class _WebToastCard extends StatelessWidget {
             const SizedBox(width: 12),
             IconButton(
               icon: const Icon(Icons.close, color: Colors.white70, size: 18),
-              onPressed: onDismiss,
+              onPressed: widget.onDismiss,
               padding: EdgeInsets.zero,
               constraints: const BoxConstraints(),
             ),

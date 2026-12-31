@@ -12,6 +12,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 - **`NanoTextField` inside a `NanoForm`**: No longer throws "setState() or markNeedsBuild() called during build" in debug builds when code changes `value`, as in `reset()` or `loadForm()` with the form open. `NanoForm.onChanged` now runs only when the user edits a field, not when code changes its text.
+- **`NanoToast` on wide screens**: No longer leaves a timer running after the screen closes. Widget tests that show a toast failed with "A Timer is still pending even after the widget tree was disposed".
 - **`NanoPaginator` when a page fails**: The next try asks for the same page. Before, that page was skipped and its items never appeared, and `NanoPaginationBar` showed the number of the page that failed.
 - **`NanoPaginator` loading again before the answer**: An old answer that arrives late no longer replaces or mixes with the new items, as when the user changes a filter. After `dispose`, it no longer throws "used after being disposed" in debug builds.
 - **`NanoPaginator` with `NanoCursorPagination`**: A full last page without `nextCursor` and `hasNext` ends the list instead of repeating it. An empty page without `nextCursor` also ends it.
