@@ -1,0 +1,24 @@
+test/src/components/nano_toast_test.dart
+  s_553edded9f16a1::t_0da881bfe4738a 89,108
+  s_553edded9f16a1::t_ed256041ea97bc 72-88,90-107,109-114
+CHANGELOG.md
+  s_553edded9f16a1::t_7aee77e4b37704 15
+lib/src/components/nano_toast.dart
+  s_553edded9f16a1::t_3c25093ae3dae8 148,187,191,197,200-218,221,260,271
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "e578bba45b977b024af9f26bf1e07d0a08523864",
+  "prompts": {},
+  "sessions": {
+    "s_553edded9f16a1": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "9f74368d-73b7-4b2d-9516-ff939f682fad",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "DURVAL <durvalperipatoneto@gmail.com>"
+    }
+  }
+}
